@@ -5,7 +5,7 @@
   "workspaces": ["server", "client"],
   "scripts": {
     "install:all": "npm install",
-    "build": "npm install --workspace=client && npm run build --workspace=client",
+    "build": "npm install --include=dev --workspace=client && npm run build --workspace=client",
     "start": "node server/index.js",
     "dev:server": "node server/index.js",
     "dev:client": "npm run dev --workspace=client"
