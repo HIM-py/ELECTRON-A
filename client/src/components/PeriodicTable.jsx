@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
 
+// تحديد فئة العنصر لتلوينه
 function getCategory(z) {
   if ([1, 6, 7, 8, 15, 16, 34].includes(z)) return 'nonmetal';
   if ([2, 10, 18, 36, 54, 86, 118].includes(z)) return 'noble';
@@ -75,14 +76,14 @@ export default function PeriodicTable({ selected, onChange }) {
       >
         <span className="absolute top-1 left-1 text-[8px] md:text-[10px] opacity-80 font-mono">{el.z}</span>
         <span className="font-bold text-xs md:text-sm leading-none mt-1">{el.symbol}</span>
-        <span className="text-[6px] md:text-[8px] truncate w-full text-center mt-1 opacity-80 hidden md:block">
+        <span className="text-[6px] md:text-[8px] truncate w-full text-center mt-1 opacity-80 hidden lg:block">
           {lang === 'ar' ? el.ar : el.en}
         </span>
       </button>
     );
   };
 
-  // إعداد شبكة الجدول الدوري
+  // إعداد شبكة الجدول الدوري (18 عمود)
   const gridStyle = {
     display: 'grid',
     gridTemplateColumns: 'repeat(18, minmax(0, 1fr))',
@@ -93,19 +94,25 @@ export default function PeriodicTable({ selected, onChange }) {
   for (let row = 1; row <= 7; row++) {
     for (let col = 1; col <= 18; col++) {
       let z = null;
+      
+      // الصف الأول
       if (row === 1) { if (col === 1) z = 1; if (col === 18) z = 2; }
+      // الصف الثاني
       if (row === 2) { if (col === 1) z = 3; if (col === 2) z = 4; if (col >= 13 && col <= 18) z = col + 3; }
+      // الصف الثالث
       if (row === 3) { if (col === 1) z = 11; if (col === 2) z = 12; if (col >= 13 && col <= 18) z = col + 7; }
+      // الصف الرابع
       if (row === 4) { if (col >= 1 && col <= 18) z = col + 18; }
+      // الصف الخامس
       if (row === 5) { if (col >= 1 && col <= 18) z = col + 36; }
+      // الصف السادس
       if (row === 6) { 
         if (col === 1) z = 55; if (col === 2) z = 56; 
-        if (col === 3) z = 57; 
         if (col >= 4 && col <= 18) z = col + 68; 
       }
+      // الصف السابع
       if (row === 7) { 
         if (col === 1) z = 87; if (col === 2) z = 88; 
-        if (col === 3) z = 89; 
         if (col >= 4 && col <= 18) z = col + 100; 
       }
 
@@ -133,7 +140,7 @@ export default function PeriodicTable({ selected, onChange }) {
 
   return (
     <div className="bg-electron-card border border-electron-border rounded-2xl p-4 overflow-x-auto">
-      <div className="min-w-[700px] max-w-[1100px] mx-auto">
+      <div className="min-w-[800px] max-w-[1100px] mx-auto">
         
         {/* الجدول الرئيسي */}
         <div style={gridStyle} className="mb-4">
