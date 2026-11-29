@@ -1,0 +1,16 @@
+{
+  "name": "electron-a",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["server", "client"],
+  "scripts": {
+    "install:all": "npm install",
+    "build": "npm install --workspace=client && npm run build --workspace=client",
+    "start": "node server/index.js",
+    "dev:server": "node server/index.js",
+    "dev:client": "npm run dev --workspace=client"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
