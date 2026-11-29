@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useI18n } from '../i18n.jsx';
+import { useI18n } from '../i18n';
 import { getSocket } from '../socket';
 import PeriodicTable from '../components/PeriodicTable';
 
@@ -10,19 +10,32 @@ export default function AdminCreate() {
   const [selected, setSelected] = useState([]);
   const [loading, setLoading] = useState(false);
   const [defaultZ, setDefaultZ] = useState([]);
+  const [allZ, setAllZ] = useState([]);
 
   useEffect(() => {
+    // جلب أول 30 عنصر كافتراضي
     fetch('/api/default-selection')
       .then(res => res.json())
       .then(data => {
         setDefaultZ(data.zList);
         setSelected(data.zList);
       });
+      
+    // جلب كل العناصر (118) للخيار الجديد
+    fetch('/api/elements')
+      .then(res => res.json())
+      .then(data => {
+        setAllZ(data.map(e => e.z));
+      });
   }, []);
 
   const select20Random = () => {
     const shuffled = [...defaultZ].sort(() => 0.5 - Math.random());
     setSelected(shuffled.slice(0, 20));
+  };
+
+  const selectAll = () => {
+    setSelected(allZ);
   };
 
   const handleCreate = () => {
@@ -45,7 +58,7 @@ export default function AdminCreate() {
   };
 
   return (
-    <div className="min-h-screen p-4 md:p-8 max-w-6xl mx-auto">
+    <div className="min-h-screen p-4 md:p-8 max-w-[1200px] mx-auto">
       <div className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
         <h1 className="text-3xl font-black text-electron-accent">
           ⚙️ {t('admin.createTitle')}
@@ -55,24 +68,25 @@ export default function AdminCreate() {
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-6">
+      {/* الأزرار السريعة */}
+      <div className="flex flex-wrap gap-3 mb-6">
         <button 
           onClick={() => setSelected(defaultZ)}
-          className="px-4 py-2 rounded-lg bg-electron-border text-sm hover:bg-gray-700 transition"
+          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-electron-accent hover:text-electron-accent transition-all"
         >
-          {t('admin.default30')}
+          أول 30 عنصر
         </button>
         <button 
           onClick={select20Random}
-          className="px-4 py-2 rounded-lg bg-electron-border text-sm hover:bg-gray-700 transition"
+          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-electron-accent hover:text-electron-accent transition-all"
         >
-          🎲 {t('admin.select20Random')}
+          🎲 20 عنصر عشوائي
         </button>
         <button 
-          onClick={() => setSelected([])}
-          className="px-4 py-2 rounded-lg border border-red-500/50 text-red-400 text-sm hover:bg-red-500/10 transition"
+          onClick={selectAll}
+          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-electron-accent hover:text-electron-accent transition-all font-bold text-electron-accent"
         >
-          {t('admin.clearAll')}
+          🌐 كل العناصر (118)
         </button>
       </div>
 
