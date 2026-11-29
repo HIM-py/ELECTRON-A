@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
 
-// دالة لتحديد فئة العنصر (عشان نلونه)
 function getCategory(z) {
   if ([1, 6, 7, 8, 15, 16, 34].includes(z)) return 'nonmetal';
   if ([2, 10, 18, 36, 54, 86, 118].includes(z)) return 'noble';
@@ -16,7 +15,6 @@ function getCategory(z) {
   return 'unknown';
 }
 
-// خريطة ألوان مخصصة لكل فئة (مستوحاة من صورتك)
 const categoryColors = {
   nonmetal: 'border-green-500/50 text-green-400 bg-green-500/10 hover:bg-green-500/20',
   noble: 'border-blue-400/50 text-blue-400 bg-blue-400/10 hover:bg-blue-400/20',
@@ -56,9 +54,8 @@ export default function PeriodicTable({ selected, onChange }) {
 
   if (loading) return <div className="text-center py-10 text-gray-500">Loading...</div>;
 
-  // دالة لترتيب شبكة الجدول الدوري (18 عمود)
   const renderElement = (el) => {
-    if (!el) return <div key={Math.random()} className="invisible aspect-square"></div>;
+    if (!el) return <div key={Math.random()} className="w-full h-full"></div>;
     
     const isSelected = selected.includes(el.z);
     const cat = getCategory(el.z);
@@ -69,7 +66,7 @@ export default function PeriodicTable({ selected, onChange }) {
         key={el.z}
         onClick={() => toggleElement(el.z)}
         className={`
-          relative aspect-square flex flex-col items-center justify-center rounded-sm border transition-all p-1
+          relative w-full aspect-square flex flex-col items-center justify-center rounded border transition-all p-0.5
           ${isSelected 
             ? 'bg-electron-accent text-electron-bg border-electron-accent font-bold shadow-[0_0_15px_rgba(251,191,36,0.6)] scale-110 z-10' 
             : `${baseStyle}`}
@@ -77,50 +74,50 @@ export default function PeriodicTable({ selected, onChange }) {
         title={lang === 'ar' ? el.ar : el.en}
       >
         <span className="absolute top-1 left-1 text-[8px] md:text-[10px] opacity-80 font-mono">{el.z}</span>
-        <span className="font-bold text-sm md:text-base leading-none mt-1">{el.symbol}</span>
-        <span className="text-[7px] md:text-[9px] truncate w-full text-center mt-1 opacity-80 hidden md:block">
+        <span className="font-bold text-xs md:text-sm leading-none mt-1">{el.symbol}</span>
+        <span className="text-[6px] md:text-[8px] truncate w-full text-center mt-1 opacity-80 hidden md:block">
           {lang === 'ar' ? el.ar : el.en}
         </span>
       </button>
     );
   };
 
-  // مصفوفة الجدول الدوري الرئيسي
+  // إعداد شبكة الجدول الدوري
+  const gridStyle = {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(18, minmax(0, 1fr))',
+    gap: '4px'
+  };
+
   const mainTable = [];
   for (let row = 1; row <= 7; row++) {
     for (let col = 1; col <= 18; col++) {
       let z = null;
-      // الصف الأول
       if (row === 1) { if (col === 1) z = 1; if (col === 18) z = 2; }
-      // الصف الثاني والثالث
       if (row === 2) { if (col === 1) z = 3; if (col === 2) z = 4; if (col >= 13 && col <= 18) z = col + 3; }
       if (row === 3) { if (col === 1) z = 11; if (col === 2) z = 12; if (col >= 13 && col <= 18) z = col + 7; }
-      // الصفوف الرابعة والخامسة
       if (row === 4) { if (col >= 1 && col <= 18) z = col + 18; }
       if (row === 5) { if (col >= 1 && col <= 18) z = col + 36; }
-      // الصف السادس (مع مراعاة مكان اللانثانيدات)
       if (row === 6) { 
         if (col === 1) z = 55; if (col === 2) z = 56; 
-        if (col === 3) z = 57; // مكان اللانثانيدات (عنصر مؤقت)
+        if (col === 3) z = 57; 
         if (col >= 4 && col <= 18) z = col + 68; 
       }
-      // الصف السابع (مع مراعاة مكان الأكتينيدات)
       if (row === 7) { 
         if (col === 1) z = 87; if (col === 2) z = 88; 
-        if (col === 3) z = 89; // مكان الأكتينيدات (عنصر مؤقت)
+        if (col === 3) z = 89; 
         if (col >= 4 && col <= 18) z = col + 100; 
       }
 
-      // استثناءات لتفريغ مكان اللانثانيدات والأكتينيدات
       if (row === 6 && col === 3) {
         mainTable.push(
-          <div key="lanthanide-placeholder" className="aspect-square bg-electron-bg border border-electron-border rounded-sm flex items-center justify-center text-xs text-gray-500">
+          <div key="lanthanide-placeholder" className="w-full aspect-square bg-electron-bg border border-electron-border rounded flex items-center justify-center text-[10px] text-gray-500">
             57-71
           </div>
         );
       } else if (row === 7 && col === 3) {
         mainTable.push(
-          <div key="actinide-placeholder" className="aspect-square bg-electron-bg border border-electron-border rounded-sm flex items-center justify-center text-xs text-gray-500">
+          <div key="actinide-placeholder" className="w-full aspect-square bg-electron-bg border border-electron-border rounded flex items-center justify-center text-[10px] text-gray-500">
             89-103
           </div>
         );
@@ -131,27 +128,28 @@ export default function PeriodicTable({ selected, onChange }) {
     }
   }
 
-  // اللانثانيدات والأكتينيدات (الصفوف السفلية)
   const lanthanides = elements.filter(e => e.z >= 57 && e.z <= 71);
   const actinides = elements.filter(e => e.z >= 89 && e.z <= 103);
 
   return (
-    <div className="bg-electron-card border border-electron-border rounded-2xl p-2 md:p-4 overflow-x-auto">
-      <div className="min-w-[800px]">
+    <div className="bg-electron-card border border-electron-border rounded-2xl p-4 overflow-x-auto">
+      <div className="min-w-[700px] max-w-[1100px] mx-auto">
+        
         {/* الجدول الرئيسي */}
-        <div className="grid grid-cols-18 gap-1 mb-4">
+        <div style={gridStyle} className="mb-4">
           {mainTable}
         </div>
 
         {/* اللانثانيدات والأكتينيدات */}
-        <div className="grid grid-cols-18 gap-1 mb-2">
-          <div className="col-span-2"></div>
+        <div style={gridStyle} className="mb-2">
+          <div style={{ gridColumn: 'span 2' }}></div>
           {lanthanides.map(renderElement)}
         </div>
-        <div className="grid grid-cols-18 gap-1">
-          <div className="col-span-2"></div>
+        <div style={gridStyle}>
+          <div style={{ gridColumn: 'span 2' }}></div>
           {actinides.map(renderElement)}
         </div>
+        
       </div>
       
       <div className="mt-4 text-center text-sm text-gray-400">
