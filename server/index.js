@@ -60,7 +60,7 @@ app.get('/api/default-selection', (req, res) => {
   res.json({ zList: DEFAULT_Z });
 });
 
-// مسار إنشاء الروم الجديد
+// مسار إنشاء الروم
 app.post('/api/room/create', async (req, res) => {
   try {
     const { zList } = req.body;
@@ -93,27 +93,43 @@ app.post('/api/room/create', async (req, res) => {
   }
 });
 
-// مسار بدء الاختبار الجديد
+// مسار بدء الاختبار (معدل لجلب الأسئلة من قاعدة البيانات فوراً)
 app.post('/api/room/:roomId/start', async (req, res) => {
   try {
     const { roomId } = req.params;
+    
+    // 1. جلب الأسئلة مباشرة من قاعدة البيانات (بدون الاعتماد على الذاكرة)
     const { rows } = await pool.query('SELECT questions FROM rooms WHERE id = $1', [roomId]);
     
-    if (rows.length === 0) return res.status(404).json({ error: 'room_not_found' });
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'room_not_found' });
+    }
     
     const questions = rows[0].questions;
+    if (!questions || questions.length === 0) {
+      return res.status(400).json({ error: 'no_questions_in_db' });
+    }
+
+    // 2. تحديث الذاكرة المؤقتة للسيرفر
     roomQuestions.set(parseInt(roomId), questions);
-    if (!submittedAnswers.has(parseInt(roomId))) submittedAnswers.set(parseInt(roomId), new Map());
+    if (!submittedAnswers.has(parseInt(roomId))) {
+      submittedAnswers.set(parseInt(roomId), new Map());
+    }
 
-    await pool.query(`UPDATE rooms SET status = 'active', current_question = 0, question_started_at = NOW() WHERE id = $1`, [roomId]);
+    // 3. تحديث حالة الروم في قاعدة البيانات إلى "نشط"
+    await pool.query(
+      `UPDATE rooms SET status = 'active', current_question = 0, question_started_at = NOW() WHERE id = $1`, 
+      [roomId]
+    );
 
+    // 4. إرسال السؤال الأول فوراً عبر السوكيت
     sendQuestion(parseInt(roomId), 0);
     startQuestionTimer(parseInt(roomId), 0);
 
     res.json({ ok: true });
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: 'server_error' });
+    console.error('Start Quiz Error:', e);
+    res.status(500).json({ error: 'server_error: ' + e.message });
   }
 });
 
