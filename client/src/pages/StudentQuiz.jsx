@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useI18n } from '../i18n.jsx';
+import { useI18n } from '../i18n';
 import { getSocket } from '../socket';
 
 export default function StudentQuiz() {
@@ -43,9 +43,11 @@ export default function StudentQuiz() {
       navigate('/results');
     });
 
+    // تنظيف الأحداث عند الخروج
     return () => {
       socket.off('quiz:question');
       socket.off('quiz:ended');
+      socket.disconnect(); // إغلاق الاتصال الحالي
     };
   }, [navigate]);
 

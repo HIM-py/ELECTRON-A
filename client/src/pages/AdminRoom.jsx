@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useI18n } from '../i18n.jsx';
+import { useI18n } from '../i18n';
 import { getSocket } from '../socket';
 
 export default function AdminRoom() {
@@ -40,6 +40,7 @@ export default function AdminRoom() {
       setStatus('active');
       setCurrentQuestion(q);
       setTimeLeft(q.duration);
+      // نبدأ بقائمة الانتظار مليانة بالطلاب
       setLiveStatus({ waiting: students, correct: [], wrong: [] }); 
       setActiveTab('waiting');
     });
@@ -72,15 +73,18 @@ export default function AdminRoom() {
       navigate('/results');
     });
 
+    // تنظيف الأحداث عند الخروج
     return () => {
       socket.off('admin:studentJoined');
       socket.off('admin:question');
       socket.off('admin:answerSubmitted');
       socket.off('admin:questionClosed');
       socket.off('quiz:ended');
+      socket.disconnect(); // إغلاق الاتصال الحالي
     };
   }, [navigate, students]);
 
+  // مؤقت العد التنازلي
   useEffect(() => {
     let timer;
     if (status === 'active' && timeLeft > 0) {
