@@ -95,40 +95,37 @@ export default function AdminRoom() {
 
   if (!adminData) return null;
 
-  const sendStartCommand = () => {
-    socketRef.current.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
-      if (!res || !res.ok) {
-        setIsStarting(false);
-        alert('خطأ في بدء الاختبار: ' + (res?.error || 'لم يستجب السيرفر'));
-      }
-    });
-  };
-
   const handleStart = () => {
     if (isStarting) return;
     setIsStarting(true);
     
     const socket = socketRef.current;
 
+    // محاولة الاتصال إذا كان مقطوعاً
     if (!socket.connected) {
-      console.log("Waiting for connection...");
       socket.connect();
-      
-      socket.once('connect', () => {
-        console.log("Reconnected successfully. Sending start command...");
-        sendStartCommand();
-      });
-
-      setTimeout(() => {
-        if (!socket.connected) {
-          setIsStarting(false);
-          alert('فشل الاتصال بالسيرفر. يرجى تحديث الصفحة (F5) والمحاولة مجدداً.');
-        }
-      }, 6000);
-
-    } else {
-      sendStartCommand();
     }
+
+    // الانتظار حتى يتم الاتصال أو انتهاء المهلة (10 ثوانٍ كحد أقصى)
+    let attempts = 0;
+    const interval = setInterval(() => {
+      attempts++;
+      
+      if (socket.connected) {
+        clearInterval(interval);
+        // إرسال الطلب بعد نجاح الاتصال
+        socket.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
+          if (!res || !res.ok) {
+            setIsStarting(false);
+            alert('خطأ في بدء الاختبار: ' + (res?.error || 'لم يستجب السيرفر'));
+          }
+        });
+      } else if (attempts >= 20) { // 20 * 0.5 = 10 ثوانٍ
+        clearInterval(interval);
+        setIsStarting(false);
+        alert('فشل الاتصال بالسيرفر. يرجى تحديث الصفحة والمحاولة مجدداً.');
+      }
+    }, 500);
   };
 
   const handleNext = () => {
@@ -175,7 +172,7 @@ export default function AdminRoom() {
             disabled={students.length === 0 || isStarting}
             className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:bg-green-600 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-green-500/20"
           >
-            {isStarting ? '⏳ جاري البدء...' : `▶️ ${t('admin.startQuiz')}`}
+            {isStarting ? '⏳ جاري الاتصال والبدء...' : `▶️ ${t('admin.startQuiz')}`}
           </button>
         </div>
       )}

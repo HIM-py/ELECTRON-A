@@ -11,8 +11,14 @@ const { isCorrect } = require('./distribution');
 
 const app = express();
 const server = http.createServer(app);
+
+// إعدادات السوكيت لتكون مستقرة وتدعم WebSocket
 const io = new Server(server, {
-  cors: { origin: '*', methods: ['GET', 'POST'] }
+  cors: { origin: '*', methods: ['GET', 'POST'] },
+  transports: ['websocket'],
+  allowEIO3: true,
+  pingTimeout: 60000,
+  pingInterval: 25000
 });
 
 app.use(cors());
@@ -179,7 +185,6 @@ io.on('connection', (socket) => {
     try {
       console.log(`▶️ Attempting to start quiz for room: ${roomId}`);
 
-      // 1. جلب الغرفة
       const { rows } = await pool.query(
         'SELECT questions FROM rooms WHERE id = $1', [roomId]
       );
@@ -195,18 +200,15 @@ io.on('connection', (socket) => {
         return cb({ ok: false, error: 'no_questions' });
       }
 
-      // 2. تحديث الذاكرة
       roomQuestions.set(roomId, questions);
       if (!submittedAnswers.has(roomId)) submittedAnswers.set(roomId, new Map());
 
-      // 3. تحديث حالة الروم
       await pool.query(
         `UPDATE rooms SET status = 'active', current_question = 0,
          question_started_at = NOW() WHERE id = $1`,
         [roomId]
       );
 
-      // 4. إرسال السؤال الأول
       sendQuestion(roomId, 0);
       startQuestionTimer(roomId, 0);
 
