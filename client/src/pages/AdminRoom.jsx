@@ -95,32 +95,40 @@ export default function AdminRoom() {
 
   if (!adminData) return null;
 
+  const sendStartCommand = () => {
+    socketRef.current.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
+      if (!res || !res.ok) {
+        setIsStarting(false);
+        alert('خطأ في بدء الاختبار: ' + (res?.error || 'لم يستجب السيرفر'));
+      }
+    });
+  };
+
   const handleStart = () => {
     if (isStarting) return;
     setIsStarting(true);
     
     const socket = socketRef.current;
 
-    // إذا كان الاتصال مقطوعاً، نقوم بإعادة الاتصال فوراً
     if (!socket.connected) {
-      console.log("Socket disconnected. Reconnecting...");
+      console.log("Waiting for connection...");
       socket.connect();
-    }
-
-    // إرسال الطلب بعد ثانية واحدة لضمان اكتمال الاتصال
-    setTimeout(() => {
-      socket.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
-        if (!res || !res.ok) {
-          setIsStarting(false);
-          alert('فشل بدء الاختبار. السبب: ' + (res?.error || 'لم يستجب السيرفر'));
-        }
+      
+      socket.once('connect', () => {
+        console.log("Reconnected successfully. Sending start command...");
+        sendStartCommand();
       });
-    }, 800);
 
-    // مؤقت احتياطي يفك التعليق بعد 6 ثواني
-    setTimeout(() => {
-      setIsStarting(false);
-    }, 6000);
+      setTimeout(() => {
+        if (!socket.connected) {
+          setIsStarting(false);
+          alert('فشل الاتصال بالسيرفر. يرجى تحديث الصفحة (F5) والمحاولة مجدداً.');
+        }
+      }, 6000);
+
+    } else {
+      sendStartCommand();
+    }
   };
 
   const handleNext = () => {
