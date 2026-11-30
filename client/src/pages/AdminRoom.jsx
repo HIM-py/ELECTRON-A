@@ -99,17 +99,28 @@ export default function AdminRoom() {
     if (isStarting) return;
     setIsStarting(true);
     
-    socketRef.current.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
-      if (!res || !res.ok) {
-        setIsStarting(false);
-        // إظهار رسالة الخطأ الحقيقية للمشرف
-        alert('فشل بدء الاختبار. السبب: ' + (res?.error || 'لا يوجد رد من السيرفر'));
-      }
-    });
+    const socket = socketRef.current;
 
+    // إذا كان الاتصال مقطوعاً، نقوم بإعادة الاتصال فوراً
+    if (!socket.connected) {
+      console.log("Socket disconnected. Reconnecting...");
+      socket.connect();
+    }
+
+    // إرسال الطلب بعد ثانية واحدة لضمان اكتمال الاتصال
+    setTimeout(() => {
+      socket.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
+        if (!res || !res.ok) {
+          setIsStarting(false);
+          alert('فشل بدء الاختبار. السبب: ' + (res?.error || 'لم يستجب السيرفر'));
+        }
+      });
+    }, 800);
+
+    // مؤقت احتياطي يفك التعليق بعد 6 ثواني
     setTimeout(() => {
       setIsStarting(false);
-    }, 5000);
+    }, 6000);
   };
 
   const handleNext = () => {
