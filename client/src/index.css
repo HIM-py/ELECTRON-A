@@ -30,3 +30,8 @@ input:focus, button:focus-visible {
   outline: 2px solid #fbbf24;
   outline-offset: 2px;
 }
+@layer utilities {
+  .grid-cols-18 {
+    grid-template-columns: repeat(18, minmax(0, 1fr)) !important;
+  }
+}
