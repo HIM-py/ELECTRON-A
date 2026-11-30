@@ -13,7 +13,6 @@ export default function AdminCreate() {
   const [allZ, setAllZ] = useState([]);
 
   useEffect(() => {
-    // جلب أول 30 عنصر كافتراضي
     fetch('/api/default-selection')
       .then(res => res.json())
       .then(data => {
@@ -21,7 +20,6 @@ export default function AdminCreate() {
         setSelected(data.zList);
       });
       
-    // جلب كل العناصر (118) للخيار الجديد
     fetch('/api/elements')
       .then(res => res.json())
       .then(data => {
@@ -36,6 +34,10 @@ export default function AdminCreate() {
 
   const selectAll = () => {
     setSelected(allZ);
+  };
+
+  const clearAll = () => {
+    setSelected([]);
   };
 
   const handleCreate = () => {
@@ -72,21 +74,27 @@ export default function AdminCreate() {
       <div className="flex flex-wrap gap-3 mb-6">
         <button 
           onClick={() => setSelected(defaultZ)}
-          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-electron-accent hover:text-electron-accent transition-all"
+          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-cyan-400 hover:text-cyan-400 transition-all"
         >
           {t('admin.default30')}
         </button>
         <button 
           onClick={select20Random}
-          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-electron-accent hover:text-electron-accent transition-all flex items-center gap-2"
+          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-cyan-400 hover:text-cyan-400 transition-all flex items-center gap-2"
         >
           <span>🎲</span> {t('admin.select20Random')}
         </button>
         <button 
           onClick={selectAll}
-          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-electron-accent hover:text-electron-accent transition-all font-bold text-electron-accent flex items-center gap-2"
+          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-cyan-400 hover:text-cyan-400 transition-all font-bold text-cyan-400 flex items-center gap-2"
         >
           <span>🌐</span> {t('admin.selectAll')} (118)
+        </button>
+        <button 
+          onClick={clearAll}
+          className="px-5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm hover:bg-red-500/20 hover:border-red-500 transition-all font-bold flex items-center gap-2"
+        >
+          <span>🗑️</span> {t('admin.clearAll')}
         </button>
       </div>
 
@@ -96,7 +104,7 @@ export default function AdminCreate() {
         <button
           onClick={handleCreate}
           disabled={loading || selected.length === 0}
-          className="px-12 py-4 rounded-2xl bg-electron-accent text-electron-bg font-black text-xl hover:scale-105 transition-transform disabled:opacity-50 shadow-lg shadow-yellow-500/20"
+          className="px-12 py-4 rounded-2xl bg-electron-accent text-electron-bg font-black text-xl hover:scale-105 transition-transform disabled:opacity-50 shadow-lg shadow-cyan-500/20"
         >
           {loading ? t('common.loading') : `🚀 ${t('admin.createBtn')} (${selected.length})`}
         </button>

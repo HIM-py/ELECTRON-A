@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-// import { useI18n } from '../i18n'; // تم إيقافها لأننا نريد أسماء إنجليزية بالجدول
 
 function getCategory(z) {
   if ([1, 6, 7, 8, 15, 16, 34].includes(z)) return 'nonmetal';
@@ -16,17 +15,17 @@ function getCategory(z) {
 }
 
 const categoryColors = {
-  nonmetal: 'border-green-500/50 text-green-400 bg-green-500/10',
-  noble: 'border-blue-400/50 text-blue-400 bg-blue-400/10',
-  alkali: 'border-yellow-400/50 text-yellow-400 bg-yellow-400/10',
-  alkaline: 'border-orange-400/50 text-orange-400 bg-orange-400/10',
-  metalloid: 'border-teal-400/50 text-teal-400 bg-teal-400/10',
-  halogen: 'border-pink-500/50 text-pink-400 bg-pink-500/10',
-  transition: 'border-red-500/50 text-red-400 bg-red-500/10',
-  'post-transition': 'border-blue-500/50 text-blue-400 bg-blue-500/10',
-  lanthanide: 'border-fuchsia-500/50 text-fuchsia-400 bg-fuchsia-500/10',
-  actinide: 'border-purple-500/50 text-purple-400 bg-purple-500/10',
-  unknown: 'border-gray-500/50 text-gray-400 bg-gray-500/10'
+  nonmetal: 'border-green-500/40 text-green-400 bg-green-500/10',
+  noble: 'border-blue-400/40 text-blue-400 bg-blue-400/10',
+  alkali: 'border-orange-500/40 text-orange-400 bg-orange-500/10', // غيرنا الأصفر لبرتقالي هادئ
+  alkaline: 'border-yellow-500/40 text-yellow-400 bg-yellow-500/10',
+  metalloid: 'border-teal-400/40 text-teal-400 bg-teal-400/10',
+  halogen: 'border-pink-500/40 text-pink-400 bg-pink-500/10',
+  transition: 'border-red-500/40 text-red-400 bg-red-500/10',
+  'post-transition': 'border-indigo-400/40 text-indigo-400 bg-indigo-400/10',
+  lanthanide: 'border-fuchsia-500/40 text-fuchsia-400 bg-fuchsia-500/10',
+  actinide: 'border-purple-500/40 text-purple-400 bg-purple-500/10',
+  unknown: 'border-gray-500/40 text-gray-400 bg-gray-500/10'
 };
 
 export default function PeriodicTable({ selected, onChange }) {
@@ -71,7 +70,7 @@ export default function PeriodicTable({ selected, onChange }) {
         className={`
           relative w-full aspect-square flex flex-col items-center justify-center rounded border transition-all p-0.5 hover:scale-105
           ${isSelected 
-            ? 'bg-electron-accent text-electron-bg border-electron-accent font-bold shadow-[0_0_15px_rgba(251,191,36,0.6)] scale-110 z-10' 
+            ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400 font-bold shadow-[0_0_15px_rgba(34,211,238,0.5)] scale-110 z-10' 
             : `${baseStyle}`}
         `}
         title={el.en}
@@ -94,7 +93,7 @@ export default function PeriodicTable({ selected, onChange }) {
           <div className="w-[calc(100%/18)]">{renderCell(1)}</div>
           <div className="w-[calc(100%/18)]">{renderCell(2)}</div>
         </div>
-        
+
         {/* الصف 2 */}
         <div className="grid grid-cols-18 gap-1 md:gap-1.5">
           {renderCell(3)}
@@ -121,7 +120,7 @@ export default function PeriodicTable({ selected, onChange }) {
           {Array.from({length: 18}, (_, i) => renderCell(i + 37))}
         </div>
 
-        {/* الصف 6 (مع مكان اللانثانيدات) */}
+        {/* الصف 6 */}
         <div className="grid grid-cols-18 gap-1 md:gap-1.5">
           {renderCell(55)}
           {renderCell(56)}
@@ -129,7 +128,7 @@ export default function PeriodicTable({ selected, onChange }) {
           {[72,73,74,75,76,77,78,79,80,81,82,83,84,85,86].map(z => renderCell(z))}
         </div>
 
-        {/* الصف 7 (مع مكان الأكتينيدات) */}
+        {/* الصف 7 */}
         <div className="grid grid-cols-18 gap-1 md:gap-1.5">
           {renderCell(87)}
           {renderCell(88)}
@@ -137,7 +136,6 @@ export default function PeriodicTable({ selected, onChange }) {
           {[104,105,106,107,108,109,110,111,112,113,114,115,116,117,118].map(z => renderCell(z))}
         </div>
 
-        {/* مسافة فاصلة */}
         <div className="h-4"></div>
 
         {/* اللانثانيدات */}
@@ -156,7 +154,7 @@ export default function PeriodicTable({ selected, onChange }) {
 
       </div>
       
-      <div className="mt-6 text-center text-sm text-electron-accent font-bold">
+      <div className="mt-6 text-center text-sm text-cyan-400 font-bold">
         {selected.length} عنصر محدد
       </div>
     </div>
