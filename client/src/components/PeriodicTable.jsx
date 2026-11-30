@@ -90,57 +90,63 @@ export default function PeriodicTable({ selected, onChange }) {
             ? 'bg-electron-accent text-electron-bg border-electron-accent font-bold shadow-[0_0_15px_rgba(251,191,36,0.6)] scale-110 z-10' 
             : `${baseStyle}`}
         `}
-        title={lang === 'ar' ? el.ar : el.en}
+        title={el.en}
       >
         <span className="absolute top-0.5 left-1 text-[8px] md:text-[10px] opacity-80 font-mono">{el.z}</span>
-        <span className="font-bold text-xs md:text-sm leading-none mt-1">{el.symbol}</span>
-        {/* عرض الاسم بالإنجليزية فقط لتبدو كالمرجع */}
-        <span className="text-[7px] md:text-[9px] truncate w-full text-center mt-1 opacity-80 hidden md:block uppercase">
+        <span className="font-bold text-[10px] md:text-xs leading-none mt-1">{el.symbol}</span>
+        {/* الاسم يظهر بالإنجليزية دائماً لتبدو كالمرجع */}
+        <span className="text-[7px] md:text-[9px] truncate w-full text-center mt-1 opacity-80 hidden md:block">
           {el.en}
         </span>
       </button>
     );
   };
 
-  // إنشاء المصفوفة الفارغة
-  const grid = Array(10).fill(null).map(() => Array(18).fill(null));
-
-  // وضع العناصر في أماكنها
-  Object.entries(ELEMENT_COORDS).forEach(([z, [r, c]]) => {
-    grid[r - 1][c - 1] = parseInt(z);
-  });
-
-  // إضافة صناديق 57-71 و 89-103
-  grid[5][2] = 'lanth'; // Row 6, Col 3
-  grid[6][2] = 'act';   // Row 7, Col 3
-
-  // إضافة سطر فاصل
-  const separatorRow = Array(18).fill('sep');
-
   return (
     <div className="bg-electron-card border border-electron-border rounded-2xl p-2 md:p-4 overflow-x-auto" dir="ltr">
       <div className="min-w-[900px]">
-        <div className="grid grid-cols-18 gap-1 md:gap-1.5">
-          {grid.map((row, r) => {
-            // إضافة مسافة قبل صف اللانثانيدات
-            if (r === 7) {
-               return <div key="gap" className="h-4 col-span-18"></div>;
-            }
-            return row.map((cell, c) => {
-              if (cell === 'lanth') return (
-                <div key={`lanth`} className="w-full aspect-square bg-electron-bg border border-electron-border rounded flex items-center justify-center text-[10px] text-gray-500">
-                  57-71
-                </div>
-              );
-              if (cell === 'act') return (
-                <div key={`act`} className="w-full aspect-square bg-electron-bg border border-electron-border rounded flex items-center justify-center text-[10px] text-gray-500">
-                  89-103
-                </div>
-              );
-              return renderCell(cell);
-            });
-          })}
+        
+        {/* الجدول الرئيسي (7 صفوف) */}
+        <div className="grid grid-cols-18 gap-1 md:gap-1.5 mb-2">
+          {Array(7).fill(null).map((_, r) => (
+            Array(18).fill(null).map((_, c) => {
+              const z = Object.keys(ELEMENT_COORDS).find(key => ELEMENT_COORDS[key][0] === r + 1 && ELEMENT_COORDS[key][1] === c + 1);
+              
+              if (r === 5 && c === 2) {
+                return (
+                  <div key="lanth" className="w-full aspect-square bg-electron-bg border border-electron-border rounded flex items-center justify-center text-[9px] md:text-[10px] text-gray-500">
+                    57-71
+                  </div>
+                );
+              }
+              if (r === 6 && c === 2) {
+                return (
+                  <div key="act" className="w-full aspect-square bg-electron-bg border border-electron-border rounded flex items-center justify-center text-[9px] md:text-[10px] text-gray-500">
+                    89-103
+                  </div>
+                );
+              }
+              
+              return renderCell(z ? parseInt(z) : null);
+            })
+          ))}
         </div>
+
+        {/* فاصل */}
+        <div className="h-4"></div>
+
+        {/* اللانثانيدات والأكتينيدات */}
+        <div className="grid grid-cols-18 gap-1 md:gap-1.5 mb-1.5">
+          <div className="col-span-2"></div>
+          {Array(15).fill(null).map((_, i) => renderCell(i + 57))}
+          <div className="col-span-1"></div>
+        </div>
+        <div className="grid grid-cols-18 gap-1 md:gap-1.5">
+          <div className="col-span-2"></div>
+          {Array(15).fill(null).map((_, i) => renderCell(i + 89))}
+          <div className="col-span-1"></div>
+        </div>
+
       </div>
       
       <div className="mt-6 text-center text-sm text-electron-accent font-bold">
