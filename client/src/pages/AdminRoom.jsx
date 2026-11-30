@@ -99,24 +99,21 @@ export default function AdminRoom() {
   const handleStart = () => {
     if (isStarting) return;
     setIsStarting(true);
+    
+    // إرسال الطلب للسيرفر
+    socketRef.current.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
+      if (!res || !res.ok) {
+        setIsStarting(false);
+        console.error("Start Quiz Error:", res?.error);
+        alert('خطأ في بدء الاختبار: ' + (res?.error || 'لم يستجب السيرفر'));
+      }
+    });
 
-    const socket = socketRef.current;
-
-    // التأكد من أن السوكيت متصل
-    if (!socket.connected) {
-      socket.connect(); // محاولة الاتصال
-      // انتظار ثانية واحدة حتى يتم الاتصال
-      setTimeout(() => {
-         socket.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
-            if (!res || !res.ok) {
-              setIsStarting(false);
-              alert('Error: ' + (res?.error || 'Connection failed. Please refresh.'));
-            }
-         });
-      }, 1000);
-      return;
-    }
-
+    // مؤقت احتياطي يفك التعليق بعد 4 ثواني (في حال تأخر السيرفر)
+    setTimeout(() => {
+      setIsStarting(false);
+    }, 4000);
+  };
     const clientTimeout = setTimeout(() => {
       setIsStarting(false);
       alert('انتهت مهلة الاتصال بالسيرفر. يرجى تحديث الصفحة (F5) والمحاولة مرة أخرى.');

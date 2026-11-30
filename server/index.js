@@ -182,54 +182,37 @@ io.on('connection', (socket) => {
 
   // ---------- مشرف: بدء الاختبار ----------
   socket.on('admin:startQuiz', async ({ roomId }, cb) => {
-    // مؤقت أمان لمدة 5 ثوانٍ لفك تعليق الزر إذا لم ترد قاعدة البيانات
-    const timeoutId = setTimeout(() => {
-      cb({ ok: false, error: 'timeout_db_connection' });
-    }, 5000);
-
     try {
-      if (!roomId) {
-        clearTimeout(timeoutId);
-        return cb({ ok: false, error: 'invalid_room' });
-      }
-
-      if (adminSockets.get(roomId) !== socket.id) {
-        adminSockets.set(roomId, socket.id);
-        socket.join(`admin:${roomId}`);
-      }
-
+      // 1. جلب الغرفة والأسئلة من قاعدة البيانات
       const { rows } = await pool.query(
         'SELECT questions FROM rooms WHERE id = $1', [roomId]
       );
       
-      if (rows.length === 0) {
-        clearTimeout(timeoutId);
-        return cb({ ok: false, error: 'room_not_found' });
-      }
+      if (rows.length === 0) return cb({ ok: false, error: 'room_not_found' });
 
       const questions = rows[0].questions;
       if (!questions || questions.length === 0) {
-        clearTimeout(timeoutId);
         return cb({ ok: false, error: 'no_questions' });
       }
 
+      // 2. تحديث الذاكرة المؤقتة للسيرفر
       roomQuestions.set(roomId, questions);
       if (!submittedAnswers.has(roomId)) submittedAnswers.set(roomId, new Map());
 
+      // 3. تحديث حالة الروم في قاعدة البيانات إلى "active"
       await pool.query(
         `UPDATE rooms SET status = 'active', current_question = 0,
          question_started_at = NOW() WHERE id = $1`,
         [roomId]
       );
 
-      clearTimeout(timeoutId); // إلغاء المؤقت
+      // 4. إرسال السؤال الأول للطلاب والمشرف
       sendQuestion(roomId, 0);
       startQuestionTimer(roomId, 0);
 
       cb({ ok: true });
     } catch (e) {
       console.error('startQuiz error:', e);
-      clearTimeout(timeoutId); // إلغاء المؤقت
       cb({ ok: false, error: 'server_error' });
     }
   });
