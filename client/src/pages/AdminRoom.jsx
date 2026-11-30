@@ -16,6 +16,9 @@ export default function AdminRoom() {
   const [timeLeft, setTimeLeft] = useState(45);
   const [liveStatus, setLiveStatus] = useState({ waiting: [], correct: [], wrong: [] });
   const [activeTab, setActiveTab] = useState('waiting');
+  
+  // حالة جديدة لمنع الضغط المتكرر وتعليق الزر
+  const [isStarting, setIsStarting] = useState(false);
 
   useEffect(() => {
     const data = JSON.parse(sessionStorage.getItem('admin'));
@@ -29,7 +32,7 @@ export default function AdminRoom() {
     socketRef.current = socket;
 
     socket.emit('admin:getStudents', { roomId: data.roomId }, (res) => {
-      if (res.ok) setStudents(res.students);
+      if (res && res.ok) setStudents(res.students);
     });
 
     socket.on('admin:studentJoined', (student) => {
@@ -40,9 +43,9 @@ export default function AdminRoom() {
       setStatus('active');
       setCurrentQuestion(q);
       setTimeLeft(q.duration);
-      // نبدأ بقائمة الانتظار مليانة بالطلاب
       setLiveStatus({ waiting: students, correct: [], wrong: [] }); 
       setActiveTab('waiting');
+      setIsStarting(false); // إعادة تعيين الحالة عند بدء السؤال
     });
 
     socket.on('admin:answerSubmitted', (data) => {
@@ -63,7 +66,7 @@ export default function AdminRoom() {
 
     socket.on('admin:questionClosed', ({ questionIndex }) => {
       socket.emit('admin:getLiveStatus', { roomId: data.roomId, questionIndex }, (res) => {
-        if (res.ok) setLiveStatus(res);
+        if (res && res.ok) setLiveStatus(res);
       });
     });
 
@@ -73,7 +76,6 @@ export default function AdminRoom() {
       navigate('/results');
     });
 
-    // تنظيف الأحداث عند الخروج
     return () => {
       socket.off('admin:studentJoined');
       socket.off('admin:question');
@@ -84,7 +86,6 @@ export default function AdminRoom() {
     };
   }, [navigate, students]);
 
-  // مؤقت العد التنازلي
   useEffect(() => {
     let timer;
     if (status === 'active' && timeLeft > 0) {
@@ -96,10 +97,19 @@ export default function AdminRoom() {
   if (!adminData) return null;
 
   const handleStart = () => {
+    if (isStarting) return;
+    setIsStarting(true);
+
+    // التأكد من أن السوكيت متصل، وإلا نقوم بإعادة الاتصال
+    if (!socketRef.current.connected) {
+      socketRef.current.connect();
+    }
+
     socketRef.current.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
-      if (!res.ok) {
-        console.error("Start Quiz Error:", res.error);
-        alert('Error starting quiz: ' + res.error);
+      if (!res || !res.ok) {
+        setIsStarting(false);
+        console.error("Start Quiz Error:", res?.error);
+        alert('Error starting quiz: ' + (res?.error || 'Connection timeout. Please refresh.'));
       }
     });
   };
@@ -145,10 +155,10 @@ export default function AdminRoom() {
 
           <button
             onClick={handleStart}
-            disabled={students.length === 0}
+            disabled={students.length === 0 || isStarting}
             className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:bg-green-600 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-green-500/20"
           >
-            ▶️ {t('admin.startQuiz')}
+            {isStarting ? '⏳ جاري البدء...' : `▶️ ${t('admin.startQuiz')}`}
           </button>
         </div>
       )}

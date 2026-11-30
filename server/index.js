@@ -35,7 +35,6 @@ function shuffle(arr) {
   return a;
 }
 
-// يبني مصفوفة الأسئلة من قائمة Z المختارة
 function buildQuestions(zList) {
   const selected = ELEMENTS.filter(el => zList.includes(el.z));
   return shuffle(selected).map(el => ({
@@ -49,7 +48,6 @@ function buildQuestions(zList) {
 
 // ============ REST Routes ============
 
-// كل العناصر (للعرض بالجدول الدوري)
 app.get('/api/elements', (req, res) => {
   res.json(ELEMENTS.map(e => ({
     z: e.z, symbol: e.symbol, ar: e.ar, en: e.en
@@ -60,7 +58,6 @@ app.get('/api/default-selection', (req, res) => {
   res.json({ zList: DEFAULT_Z });
 });
 
-// معلومات روم عامة (للطالب)
 app.get('/api/room/:code', async (req, res) => {
   try {
     const { rows } = await pool.query(
@@ -76,16 +73,14 @@ app.get('/api/room/:code', async (req, res) => {
 
 // ============ Socket.io ============
 
-// خرائط مؤقتة بالذاكرة
-const adminSockets = new Map();   // roomId -> admin socketId
-const roomTimers = new Map();     // roomId -> timeoutId
-const roomQuestions = new Map();  // roomId -> questions array (كاش)
-const submittedAnswers = new Map(); // roomId -> Map(studentId -> Set(questionIndex))
+const adminSockets = new Map();   
+const roomTimers = new Map();     
+const roomQuestions = new Map();  
+const submittedAnswers = new Map(); 
 
 io.on('connection', (socket) => {
   console.log('🔌 connected:', socket.id);
 
-  // ---------- مشرف: إنشاء روم ----------
   socket.on('admin:createRoom', async ({ zList }, cb) => {
     try {
       if (!Array.isArray(zList) || zList.length === 0) {
@@ -124,7 +119,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ---------- مشرف: تحديث قائمة الطلاب ----------
   socket.on('admin:getStudents', async ({ roomId }, cb) => {
     try {
       const { rows } = await pool.query(
@@ -137,7 +131,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ---------- طالب: انضمام ----------
   socket.on('student:join', async ({ code, name }, cb) => {
     try {
       if (!name || !name.trim()) return cb({ ok: false, error: 'name_required' });
@@ -151,7 +144,6 @@ io.on('connection', (socket) => {
 
       if (room.status === 'ended') return cb({ ok: false, error: 'room_ended' });
 
-      // منع التكرار
       const { rows: exist } = await pool.query(
         'SELECT id FROM students WHERE room_id = $1 AND LOWER(name) = LOWER($2)',
         [room.id, name.trim()]
@@ -169,7 +161,6 @@ io.on('connection', (socket) => {
       socket.data.studentId = student.id;
       socket.data.roomId = room.id;
 
-      // إبلاغ المشرف
       const adminSockId = adminSockets.get(room.id);
       if (adminSockId) {
         io.to(adminSockId).emit('admin:studentJoined', {
@@ -189,17 +180,15 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ---------- مشرف: بدء الاختبار ----------
   socket.on('admin:startQuiz', async ({ roomId }, cb) => {
     try {
-      // إذا تغير الـ Socket ID الخاص بالمشرف، نقوم بتحديثه تلقائياً بدلاً من رفض الطلب
+      if (!roomId) return cb({ ok: false, error: 'invalid_room' });
+
       if (adminSockets.get(roomId) !== socket.id) {
-        console.log(`🔄 Updating admin socket for room ${roomId} from ${adminSockets.get(roomId)} to ${socket.id}`);
         adminSockets.set(roomId, socket.id);
         socket.join(`admin:${roomId}`);
       }
 
-      // جلب الأسئلة مباشرة من قاعدة البيانات لضمان عدم وجود أخطاء بالذاكرة
       const { rows } = await pool.query(
         'SELECT questions FROM rooms WHERE id = $1', [roomId]
       );
@@ -210,18 +199,15 @@ io.on('connection', (socket) => {
          return cb({ ok: false, error: 'no_questions' });
       }
 
-      // تحديث الذاكرة المؤقتة
       roomQuestions.set(roomId, questions);
       if (!submittedAnswers.has(roomId)) submittedAnswers.set(roomId, new Map());
 
-      // تحديث حالة الغرفة
       await pool.query(
         `UPDATE rooms SET status = 'active', current_question = 0,
          question_started_at = NOW() WHERE id = $1`,
         [roomId]
       );
 
-      // إرسال السؤال الأول وتشغيل المؤقت
       sendQuestion(roomId, 0);
       startQuestionTimer(roomId, 0);
 
@@ -232,13 +218,11 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ---------- طالب: إرسال إجابة ----------
   socket.on('student:submitAnswer', async ({ roomId, questionIndex, answer }, cb) => {
     try {
       const studentId = socket.data.studentId;
       if (!studentId) return cb({ ok: false, error: 'not_joined' });
 
-      // منع تكرار الإجابة
       const roomMap = submittedAnswers.get(roomId) || new Map();
       if (!roomMap.has(studentId)) roomMap.set(studentId, new Set());
       const set = roomMap.get(studentId);
@@ -266,12 +250,10 @@ io.on('connection', (socket) => {
       set.add(questionIndex);
       submittedAnswers.set(roomId, roomMap);
 
-      // جلب الاسم
       const { rows: sRows } = await pool.query(
         'SELECT name, score FROM students WHERE id = $1', [studentId]
       );
 
-      // إبلاغ المشرف
       const adminSockId = adminSockets.get(roomId);
       if (adminSockId) {
         io.to(adminSockId).emit('admin:answerSubmitted', {
@@ -290,10 +272,8 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ---------- مشرف: انتقال إجباري ----------
   socket.on('admin:forceNext', async ({ roomId }, cb) => {
     try {
-      // تحديث المشرف تلقائياً في حال تغير الـ Socket
       if (adminSockets.get(roomId) !== socket.id) {
         adminSockets.set(roomId, socket.id);
         socket.join(`admin:${roomId}`);
@@ -305,7 +285,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ---------- مشرف: إنهاء الاختبار ----------
   socket.on('admin:endQuiz', async ({ roomId }, cb) => {
     try {
       if (adminSockets.get(roomId) !== socket.id) {
@@ -329,7 +308,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ---------- مشرف: طلب النتائج الحالية ----------
   socket.on('admin:getLiveStatus', async ({ roomId, questionIndex }, cb) => {
     try {
       const { rows: students } = await pool.query(
@@ -355,14 +333,10 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ---------- قطع الاتصال ----------
   socket.on('disconnect', () => {
-    // لا نحذف المشرف من الذاكرة فوراً، لأننا نحدثه تلقائياً عند إعادة الاتصال
     console.log('🔌 disconnected:', socket.id);
   });
 });
-
-// ============ منطق المؤقت والأسئلة ============
 
 function clearTimer(roomId) {
   const t = roomTimers.get(roomId);
@@ -381,7 +355,6 @@ async function sendQuestion(roomId, index) {
   const questions = roomQuestions.get(roomId);
   if (!questions || !questions[index]) return;
   const q = questions[index];
-  
   const publicQ = {
     index,
     total: questions.length,
@@ -441,16 +414,12 @@ async function getResults(roomId) {
   return rows;
 }
 
-// ============ Static (بعد build) ============
-
 const clientDist = path.join(__dirname, '..', 'client', 'dist');
 app.use(express.static(clientDist));
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api')) return res.status(404).json({ error: 'not_found' });
   res.sendFile(path.join(clientDist, 'index.html'));
 });
-
-// ============ Start ============
 
 const PORT = process.env.PORT || 3000;
 
