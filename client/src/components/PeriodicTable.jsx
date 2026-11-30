@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useI18n } from '../i18n';
 
 function getCategory(z) {
   if ([1, 6, 7, 8, 15, 16, 34].includes(z)) return 'nonmetal';
@@ -28,20 +29,8 @@ const categoryColors = {
   unknown: 'border-gray-500/50 text-gray-400 bg-gray-500/10 hover:bg-gray-500/20'
 };
 
-const categoryNames = {
-  alkali: 'Alkali Metals',
-  alkaline: 'Alkaline Earth',
-  transition: 'Transition',
-  'post-transition': 'Post-Transition',
-  metalloid: 'Metalloids',
-  nonmetal: 'Nonmetals',
-  halogen: 'Halogens',
-  noble: 'Noble Gases',
-  lanthanide: 'Lanthanides',
-  actinide: 'Actinides'
-};
-
 export default function PeriodicTable({ selected, onChange }) {
+  const { t } = useI18n(); // تم تفعيل دالة الترجمة هنا
   const [elements, setElements] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -69,10 +58,8 @@ export default function PeriodicTable({ selected, onChange }) {
     const isAllSelected = catElements.every(z => selected.includes(z));
     
     if (isAllSelected) {
-      // إذا كانت كلها محددة، نقوم بإلغائها
       onChange(selected.filter(z => !catElements.includes(z)));
     } else {
-      // إذا لم تكن كلها محددة، نضيفها كلها
       const newSelected = new Set([...selected, ...catElements]);
       onChange(Array.from(newSelected));
     }
@@ -109,7 +96,6 @@ export default function PeriodicTable({ selected, onChange }) {
     const cat = getCategory(z);
     const baseStyle = categoryColors[cat] || categoryColors.unknown;
 
-    // لحساب كتلة تقريبية للعرض فقط (العدد الذري * 2 تقريباً)
     const massApprox = el.z === 1 ? '1.008' : (el.z * 2).toFixed(2); 
 
     return (
@@ -135,25 +121,28 @@ export default function PeriodicTable({ selected, onChange }) {
     );
   };
 
+  // استخراج المجموعات المتاحة من الألوان (باستثناء unknown)
+  const availableCategories = Object.keys(categoryColors).filter(k => k !== 'unknown');
+
   return (
     <div className="bg-electron-card border border-electron-border rounded-2xl p-4 md:p-6 overflow-x-auto" dir="ltr">
       <div className="min-w-[900px] max-w-[1200px] mx-auto">
         
-        {/* شريط المجموعات (Legend) */}
+        {/* شريط المجموعات */}
         <div className="flex justify-center items-center gap-2 md:gap-4 mb-6 flex-wrap">
-          {Object.entries(categoryNames).map(([key, name]) => (
+          {availableCategories.map((key) => (
             <button 
               key={key} 
               onClick={() => toggleCategory(key)}
               className={`text-[10px] md:text-xs font-bold px-2 py-1 rounded hover:bg-white/10 transition-colors ${categoryColors[key].split(' ')[1]}`}
             >
-              {name}
+              {t(`admin.categories.${key}`)}
             </button>
           ))}
         </div>
 
         <div className="flex gap-2">
-          {/* أرقام الدورات (يسار) */}
+          {/* أرقام الدورات */}
           <div className="flex flex-col justify-between py-[2px]">
             {[1, 2, 3, 4, 5, 6, 7].map(p => (
               <button 
@@ -164,7 +153,6 @@ export default function PeriodicTable({ selected, onChange }) {
                 {p}
               </button>
             ))}
-            {/* مساحة فارغة لصفوف اللانثانيدات */}
             <div className="h-4"></div>
             <div className="h-[calc(100%/14)]"></div>
             <div className="h-[calc(100%/14)]"></div>

@@ -72,7 +72,19 @@ const translations = {
       waiting: 'المنتظرون',
       correct: 'الصح',
       wrong: 'الخطأ',
-      studentJoined: 'انضم طالب جديد'
+      studentJoined: 'انضم طالب جديد',
+      categories: {
+        alkali: 'فلزات قلوية',
+        alkaline: 'فلزات أرضية',
+        transition: 'فلزات انتقالية',
+        'post-transition': 'فلزات ما بعد انتقالية',
+        metalloid: 'أشباه فلزات',
+        nonmetal: 'لافلزات',
+        halogen: 'هالوجينات',
+        noble: 'غازات نبيلة',
+        lanthanide: 'لانثانيدات',
+        actinide: 'أكتينيدات'
+      }
     },
     quiz: {
       questionTitle: 'ما توزيع الإلكترونات لـ',
@@ -167,7 +179,19 @@ const translations = {
       waiting: 'Waiting',
       correct: 'Correct',
       wrong: 'Wrong',
-      studentJoined: 'A student joined'
+      studentJoined: 'A student joined',
+      categories: {
+        alkali: 'Alkali Metals',
+        alkaline: 'Alkaline Earth',
+        transition: 'Transition',
+        'post-transition': 'Post-Transition',
+        metalloid: 'Metalloids',
+        nonmetal: 'Nonmetals',
+        halogen: 'Halogens',
+        noble: 'Noble Gases',
+        lanthanide: 'Lanthanides',
+        actinide: 'Actinides'
+      }
     },
     quiz: {
       questionTitle: 'What is the electron configuration of',
