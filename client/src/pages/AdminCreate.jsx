@@ -60,11 +60,11 @@ export default function AdminCreate() {
   return (
     <div className="min-h-screen p-4 md:p-8 max-w-[1200px] mx-auto">
       <div className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
-        <h1 className="text-3xl font-black text-electron-accent">
-          ⚙️ {t('admin.createTitle')}
+        <h1 className="text-3xl font-black text-electron-accent flex items-center gap-2">
+          <span>⚙️</span> {t('admin.createTitle')}
         </h1>
-        <button onClick={() => navigate('/')} className="text-gray-400 hover:text-white">
-          ← {t('common.back')}
+        <button onClick={() => navigate('/')} className="text-gray-400 hover:text-white flex items-center gap-1">
+          <span>←</span> {t('common.back')}
         </button>
       </div>
 
@@ -74,19 +74,19 @@ export default function AdminCreate() {
           onClick={() => setSelected(defaultZ)}
           className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-electron-accent hover:text-electron-accent transition-all"
         >
-          أول 30 عنصر
+          {t('admin.default30')}
         </button>
         <button 
           onClick={select20Random}
-          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-electron-accent hover:text-electron-accent transition-all"
+          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-electron-accent hover:text-electron-accent transition-all flex items-center gap-2"
         >
-          🎲 20 عنصر عشوائي
+          <span>🎲</span> {t('admin.select20Random')}
         </button>
         <button 
           onClick={selectAll}
-          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-electron-accent hover:text-electron-accent transition-all font-bold text-electron-accent"
+          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-electron-accent hover:text-electron-accent transition-all font-bold text-electron-accent flex items-center gap-2"
         >
-          🌐 كل العناصر (118)
+          <span>🌐</span> {t('admin.selectAll')} (118)
         </button>
       </div>
 

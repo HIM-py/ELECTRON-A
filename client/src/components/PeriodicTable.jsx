@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+// import { useI18n } from '../i18n'; // تم إيقافها لأننا نريد أسماء إنجليزية بالجدول
 
 function getCategory(z) {
   if ([1, 6, 7, 8, 15, 16, 34].includes(z)) return 'nonmetal';
@@ -14,7 +15,6 @@ function getCategory(z) {
   return 'unknown';
 }
 
-// الألوان
 const categoryColors = {
   nonmetal: 'border-green-500/50 text-green-400 bg-green-500/10',
   noble: 'border-blue-400/50 text-blue-400 bg-blue-400/10',
@@ -138,7 +138,7 @@ export default function PeriodicTable({ selected, onChange }) {
           {[104,105,106,107,108,109,110,111,112,113,114,115,116,117,118].map(z => renderCell(z))}
         </div>
 
-        {/* مسافة */}
+        {/* مسافة فاصلة */}
         <div className="h-4"></div>
 
         {/* اللانثانيدات */}
