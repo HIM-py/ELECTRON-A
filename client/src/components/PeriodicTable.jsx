@@ -30,7 +30,7 @@ const categoryColors = {
 };
 
 export default function PeriodicTable({ selected, onChange }) {
-  const { t } = useI18n(); // تم تفعيل دالة الترجمة هنا
+  const { t } = useI18n();
   const [elements, setElements] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -52,7 +52,6 @@ export default function PeriodicTable({ selected, onChange }) {
     }
   };
 
-  // دالة تحديد مجموعة كاملة
   const toggleCategory = (cat) => {
     const catElements = elements.filter(e => getCategory(e.z) === cat).map(e => e.z);
     const isAllSelected = catElements.every(z => selected.includes(z));
@@ -65,7 +64,6 @@ export default function PeriodicTable({ selected, onChange }) {
     }
   };
 
-  // دالة تحديد دورة كاملة
   const togglePeriod = (period) => {
     const periodRanges = {
       1: [1, 2], 2: [3, 10], 3: [11, 18], 4: [19, 36], 
@@ -121,8 +119,19 @@ export default function PeriodicTable({ selected, onChange }) {
     );
   };
 
-  // استخراج المجموعات المتاحة من الألوان (باستثناء unknown)
-  const availableCategories = Object.keys(categoryColors).filter(k => k !== 'unknown');
+  // هنا الترتيب الدقيق كما طلبت في الصورة
+  const availableCategories = [
+    'alkali', 
+    'alkaline', 
+    'lanthanide', 
+    'actinide', 
+    'transition', 
+    'post-transition', 
+    'metalloid', 
+    'nonmetal', 
+    'noble',
+    'unknown'
+  ];
 
   return (
     <div className="bg-electron-card border border-electron-border rounded-2xl p-4 md:p-6 overflow-x-auto" dir="ltr">
@@ -134,7 +143,7 @@ export default function PeriodicTable({ selected, onChange }) {
             <button 
               key={key} 
               onClick={() => toggleCategory(key)}
-              className={`text-[10px] md:text-xs font-bold px-2 py-1 rounded hover:bg-white/10 transition-colors ${categoryColors[key].split(' ')[1]}`}
+              className={`text-[10px] md:text-xs font-bold px-2 py-1 rounded hover:bg-white/10 transition-colors ${categoryColors[key]?.split(' ')[1] || 'text-gray-400'}`}
             >
               {t(`admin.categories.${key}`)}
             </button>
@@ -161,13 +170,11 @@ export default function PeriodicTable({ selected, onChange }) {
           {/* الجدول */}
           <div className="flex-1 flex flex-col gap-1 md:gap-1.5">
             
-            {/* الصف 1 */}
             <div className="flex justify-between w-full">
               <div className="w-[calc(100%/18)]">{renderCell(1)}</div>
               <div className="w-[calc(100%/18)]">{renderCell(2)}</div>
             </div>
 
-            {/* الصف 2 */}
             <div className="grid grid-cols-18 gap-1 md:gap-1.5">
               {renderCell(3)}
               {renderCell(4)}
@@ -175,7 +182,6 @@ export default function PeriodicTable({ selected, onChange }) {
               {[5,6,7,8,9,10].map(z => renderCell(z))}
             </div>
 
-            {/* الصف 3 */}
             <div className="grid grid-cols-18 gap-1 md:gap-1.5">
               {renderCell(11)}
               {renderCell(12)}
@@ -183,17 +189,14 @@ export default function PeriodicTable({ selected, onChange }) {
               {[13,14,15,16,17,18].map(z => renderCell(z))}
             </div>
 
-            {/* الصف 4 */}
             <div className="grid grid-cols-18 gap-1 md:gap-1.5">
               {Array.from({length: 18}, (_, i) => renderCell(i + 19))}
             </div>
 
-            {/* الصف 5 */}
             <div className="grid grid-cols-18 gap-1 md:gap-1.5">
               {Array.from({length: 18}, (_, i) => renderCell(i + 37))}
             </div>
 
-            {/* الصف 6 */}
             <div className="grid grid-cols-18 gap-1 md:gap-1.5">
               {renderCell(55)}
               {renderCell(56)}
@@ -201,7 +204,6 @@ export default function PeriodicTable({ selected, onChange }) {
               {[72,73,74,75,76,77,78,79,80,81,82,83,84,85,86].map(z => renderCell(z))}
             </div>
 
-            {/* الصف 7 */}
             <div className="grid grid-cols-18 gap-1 md:gap-1.5">
               {renderCell(87)}
               {renderCell(88)}
@@ -211,14 +213,12 @@ export default function PeriodicTable({ selected, onChange }) {
 
             <div className="h-4"></div>
 
-            {/* اللانثانيدات */}
             <div className="grid grid-cols-18 gap-1 md:gap-1.5">
               <div className="col-span-2"></div>
               {Array.from({length: 15}, (_, i) => renderCell(i + 57))}
               <div className="col-span-1"></div>
             </div>
 
-            {/* الأكتينيدات */}
             <div className="grid grid-cols-18 gap-1 md:gap-1.5">
               <div className="col-span-2"></div>
               {Array.from({length: 15}, (_, i) => renderCell(i + 89))}

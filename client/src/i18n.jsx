@@ -78,12 +78,12 @@ const translations = {
         alkaline: 'فلزات أرضية',
         transition: 'فلزات انتقالية',
         'post-transition': 'فلزات ما بعد انتقالية',
-        metalloid: 'أشباه فلزات',
-        nonmetal: 'لافلزات',
-        halogen: 'هالوجينات',
-        noble: 'غازات نبيلة',
         lanthanide: 'لانثانيدات',
-        actinide: 'أكتينيدات'
+        actinide: 'أكتينيدات',
+        metalloid: 'أشباه فلزات',
+        nonmetal: 'لافلزات أخرى',
+        noble: 'غازات نبيلة',
+        unknown: 'غير معروف'
       }
     },
     quiz: {
@@ -182,15 +182,15 @@ const translations = {
       studentJoined: 'A student joined',
       categories: {
         alkali: 'Alkali Metals',
-        alkaline: 'Alkaline Earth',
-        transition: 'Transition',
-        'post-transition': 'Post-Transition',
+        alkaline: 'Alkaline Earth Metals',
+        transition: 'Transition Metals',
+        'post-transition': 'Post-Transition Metals',
+        lanthanide: 'Lanthanoids',
+        actinide: 'Aktinoids',
         metalloid: 'Metalloids',
-        nonmetal: 'Nonmetals',
-        halogen: 'Halogens',
-        noble: 'Noble Gases',
-        lanthanide: 'Lanthanides',
-        actinide: 'Actinides'
+        nonmetal: 'Other Nonmetals',
+        noble: 'Noble Gasses',
+        unknown: 'Unknown'
       }
     },
     quiz: {
