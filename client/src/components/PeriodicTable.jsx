@@ -90,12 +90,11 @@ export default function PeriodicTable({ selected, onChange }) {
       <div className="min-w-[800px] max-w-[1100px] mx-auto flex flex-col gap-1 md:gap-1.5">
         
         {/* الصف 1 */}
-        <div className="grid grid-cols-18 gap-1 md:gap-1.5">
-          {renderCell(1)}
-          <div className="col-span-16"></div>
-          {renderCell(2)}
+        <div className="flex justify-between w-full mb-1 md:mb-1.5">
+          <div className="w-[calc(100%/18)]">{renderCell(1)}</div>
+          <div className="w-[calc(100%/18)]">{renderCell(2)}</div>
         </div>
-
+        
         {/* الصف 2 */}
         <div className="grid grid-cols-18 gap-1 md:gap-1.5">
           {renderCell(3)}
