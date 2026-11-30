@@ -41,16 +41,26 @@ export default function AdminCreate() {
   };
 
   const handleCreate = () => {
-    if (selected.length === 0) return;
+    if (selected.length === 0 || loading) return;
     setLoading(true);
+    
     const socket = getSocket();
 
-    socket.emit('admin:createRoom', { zList: selected }, (res) => {
+    // مؤقت أمان: إذا لم يرد السيرفر خلال 15 ثانية، نفك التعليق ونظهر رسالة
+    const timeout = setTimeout(() => {
       setLoading(false);
-      if (!res.ok) {
-        alert(t(`join.errors.${res.error}`) || 'Error');
+      alert('السيرفر يستغرق وقتاً طويلاً للاستيقاظ. يرجى المحاولة مرة أخرى بعد لحظات.');
+    }, 15000);
+
+    socket.emit('admin:createRoom', { zList: selected }, (res) => {
+      clearTimeout(timeout);
+      
+      if (!res || !res.ok) {
+        setLoading(false);
+        alert(t(`join.errors.${res?.error}`) || 'حدث خطأ أثناء إنشاء الروم');
         return;
       }
+      
       sessionStorage.setItem('admin', JSON.stringify({
         roomId: res.roomId,
         code: res.code
@@ -70,7 +80,6 @@ export default function AdminCreate() {
         </button>
       </div>
 
-      {/* الأزرار السريعة */}
       <div className="flex flex-wrap gap-3 mb-6">
         <button 
           onClick={() => setSelected(defaultZ)}
@@ -106,7 +115,7 @@ export default function AdminCreate() {
           disabled={loading || selected.length === 0}
           className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:scale-105 transition-transform disabled:opacity-50 shadow-lg shadow-green-500/20"
         >
-          {loading ? t('common.loading') : `🚀 ${t('admin.createBtn')} (${selected.length})`}
+          {loading ? '⏳ جاري إنشاء الروم...' : `🚀 ${t('admin.createBtn')} (${selected.length})`}
         </button>
       </div>
     </div>

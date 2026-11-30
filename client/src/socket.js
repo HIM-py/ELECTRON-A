@@ -8,7 +8,7 @@ export function getSocket() {
   }
   
   socket = io('/', {
-    transports: ['polling', 'websocket'], // Polling أولاً (أكثر استقراراً في Render)
+    transports: ['polling', 'websocket'], // Polling أسرع في الاستيقاظ
     reconnection: true,
     reconnectionAttempts: 30,
     reconnectionDelay: 1000,
