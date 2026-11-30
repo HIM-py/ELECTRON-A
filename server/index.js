@@ -180,9 +180,18 @@ io.on('connection', (socket) => {
     }
   });
 
+  // ---------- مشرف: بدء الاختبار ----------
   socket.on('admin:startQuiz', async ({ roomId }, cb) => {
+    // مؤقت أمان لمدة 5 ثوانٍ لفك تعليق الزر إذا لم ترد قاعدة البيانات
+    const timeoutId = setTimeout(() => {
+      cb({ ok: false, error: 'timeout_db_connection' });
+    }, 5000);
+
     try {
-      if (!roomId) return cb({ ok: false, error: 'invalid_room' });
+      if (!roomId) {
+        clearTimeout(timeoutId);
+        return cb({ ok: false, error: 'invalid_room' });
+      }
 
       if (adminSockets.get(roomId) !== socket.id) {
         adminSockets.set(roomId, socket.id);
@@ -192,11 +201,16 @@ io.on('connection', (socket) => {
       const { rows } = await pool.query(
         'SELECT questions FROM rooms WHERE id = $1', [roomId]
       );
-      if (rows.length === 0) return cb({ ok: false, error: 'room_not_found' });
+      
+      if (rows.length === 0) {
+        clearTimeout(timeoutId);
+        return cb({ ok: false, error: 'room_not_found' });
+      }
 
       const questions = rows[0].questions;
       if (!questions || questions.length === 0) {
-         return cb({ ok: false, error: 'no_questions' });
+        clearTimeout(timeoutId);
+        return cb({ ok: false, error: 'no_questions' });
       }
 
       roomQuestions.set(roomId, questions);
@@ -208,12 +222,14 @@ io.on('connection', (socket) => {
         [roomId]
       );
 
+      clearTimeout(timeoutId); // إلغاء المؤقت
       sendQuestion(roomId, 0);
       startQuestionTimer(roomId, 0);
 
       cb({ ok: true });
     } catch (e) {
       console.error('startQuiz error:', e);
+      clearTimeout(timeoutId); // إلغاء المؤقت
       cb({ ok: false, error: 'server_error' });
     }
   });
