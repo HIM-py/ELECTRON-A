@@ -14,18 +14,19 @@ function getCategory(z) {
   return 'unknown';
 }
 
+// تحسين درجات الألوان لتكون أكثر هدوءاً ووضوحاً
 const categoryColors = {
-  nonmetal: 'border-green-500/40 text-green-400 bg-green-500/10',
-  noble: 'border-blue-400/40 text-blue-400 bg-blue-400/10',
-  alkali: 'border-orange-500/40 text-orange-400 bg-orange-500/10', // غيرنا الأصفر لبرتقالي هادئ
-  alkaline: 'border-yellow-500/40 text-yellow-400 bg-yellow-500/10',
-  metalloid: 'border-teal-400/40 text-teal-400 bg-teal-400/10',
-  halogen: 'border-pink-500/40 text-pink-400 bg-pink-500/10',
-  transition: 'border-red-500/40 text-red-400 bg-red-500/10',
-  'post-transition': 'border-indigo-400/40 text-indigo-400 bg-indigo-400/10',
-  lanthanide: 'border-fuchsia-500/40 text-fuchsia-400 bg-fuchsia-500/10',
-  actinide: 'border-purple-500/40 text-purple-400 bg-purple-500/10',
-  unknown: 'border-gray-500/40 text-gray-400 bg-gray-500/10'
+  nonmetal: 'border-green-500/40 text-green-400 bg-green-500/5',
+  noble: 'border-blue-400/40 text-blue-400 bg-blue-400/5',
+  alkali: 'border-yellow-500/40 text-yellow-400 bg-yellow-500/5',
+  alkaline: 'border-orange-400/40 text-orange-400 bg-orange-400/5',
+  metalloid: 'border-teal-400/40 text-teal-400 bg-teal-400/5',
+  halogen: 'border-pink-500/40 text-pink-400 bg-pink-500/5',
+  transition: 'border-red-500/40 text-red-400 bg-red-500/5',
+  'post-transition': 'border-indigo-400/40 text-indigo-400 bg-indigo-400/5',
+  lanthanide: 'border-fuchsia-500/40 text-fuchsia-400 bg-fuchsia-500/5',
+  actinide: 'border-purple-500/40 text-purple-400 bg-purple-500/5',
+  unknown: 'border-gray-500/40 text-gray-400 bg-gray-500/5'
 };
 
 export default function PeriodicTable({ selected, onChange }) {
@@ -70,7 +71,7 @@ export default function PeriodicTable({ selected, onChange }) {
         className={`
           relative w-full aspect-square flex flex-col items-center justify-center rounded border transition-all p-0.5 hover:scale-105
           ${isSelected 
-            ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400 font-bold shadow-[0_0_15px_rgba(34,211,238,0.5)] scale-110 z-10' 
+            ? 'bg-green-500/20 text-green-300 border-green-400 font-bold shadow-[0_0_15px_rgba(74,222,128,0.5)] scale-110 z-10' 
             : `${baseStyle}`}
         `}
         title={el.en}
@@ -154,7 +155,7 @@ export default function PeriodicTable({ selected, onChange }) {
 
       </div>
       
-      <div className="mt-6 text-center text-sm text-cyan-400 font-bold">
+      <div className="mt-6 text-center text-sm text-green-400 font-bold">
         {selected.length} عنصر محدد
       </div>
     </div>

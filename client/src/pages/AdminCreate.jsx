@@ -74,19 +74,19 @@ export default function AdminCreate() {
       <div className="flex flex-wrap gap-3 mb-6">
         <button 
           onClick={() => setSelected(defaultZ)}
-          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-cyan-400 hover:text-cyan-400 transition-all"
+          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-green-400 hover:text-green-400 transition-all"
         >
           {t('admin.default30')}
         </button>
         <button 
           onClick={select20Random}
-          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-cyan-400 hover:text-cyan-400 transition-all flex items-center gap-2"
+          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-green-400 hover:text-green-400 transition-all flex items-center gap-2"
         >
           <span>🎲</span> {t('admin.select20Random')}
         </button>
         <button 
           onClick={selectAll}
-          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-cyan-400 hover:text-cyan-400 transition-all font-bold text-cyan-400 flex items-center gap-2"
+          className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-green-400 hover:text-green-400 transition-all font-bold text-green-400 flex items-center gap-2"
         >
           <span>🌐</span> {t('admin.selectAll')} (118)
         </button>
@@ -104,7 +104,7 @@ export default function AdminCreate() {
         <button
           onClick={handleCreate}
           disabled={loading || selected.length === 0}
-          className="px-12 py-4 rounded-2xl bg-electron-accent text-electron-bg font-black text-xl hover:scale-105 transition-transform disabled:opacity-50 shadow-lg shadow-cyan-500/20"
+          className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:scale-105 transition-transform disabled:opacity-50 shadow-lg shadow-green-500/20"
         >
           {loading ? t('common.loading') : `🚀 ${t('admin.createBtn')} (${selected.length})`}
         </button>
