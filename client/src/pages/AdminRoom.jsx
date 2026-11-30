@@ -137,7 +137,6 @@ export default function AdminRoom() {
 
       {status === 'active' && currentQuestion && (
         <div>
-          {/* ... نفس كود واجهة الأسئلة السابق ... */}
           <div className="flex flex-col md:flex-row justify-between items-center bg-electron-card border border-electron-border rounded-2xl p-6 mb-6">
             <div className="text-xl font-bold mb-4 md:mb-0">
               {t('common.question')} {currentQuestion.index + 1} {t('common.of')} {currentQuestion.total}
@@ -145,14 +144,46 @@ export default function AdminRoom() {
             <div className={`text-4xl font-mono font-black ${timeLeft <= 10 ? 'text-red-500 animate-pulse' : 'text-electron-accent'}`}>
               ⏱️ {timeLeft}s
             </div>
+            <div className="flex gap-2 mt-4 md:mt-0">
+              <button onClick={() => socketRef.current.emit('admin:forceNext', { roomId: adminData.roomId })} className="px-4 py-2 bg-electron-border text-sm rounded-lg hover:bg-gray-700">
+                ⏭️ {t('admin.forceNext')}
+              </button>
+              <button onClick={() => { if(confirm('إنهاء؟')) socketRef.current.emit('admin:endQuiz', { roomId: adminData.roomId }); }} className="px-4 py-2 bg-red-500/20 text-red-400 text-sm rounded-lg hover:bg-red-500/30">
+                🛑 {t('admin.endQuiz')}
+              </button>
+            </div>
           </div>
+
           <div className="bg-electron-card border border-electron-border rounded-3xl p-8 text-center mb-6">
             <h2 className="text-gray-400 mb-2">{t('quiz.questionTitle')}</h2>
             <div className="text-6xl font-black text-white mb-4">{currentQuestion.symbol}</div>
             <div className="text-xl text-gray-300">{lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}</div>
+            <div className="mt-4 text-sm text-gray-500">{t('quiz.atomicNumber')}: {currentQuestion.z}</div>
             <div className="mt-6 pt-6 border-t border-electron-border">
               <span className="text-sm text-gray-500">{t('admin.correctAnswer')}: </span>
               <span className="font-mono text-electron-accent text-lg bg-electron-bg px-3 py-1 rounded-md" dir="ltr">{currentQuestion.answer}</span>
+            </div>
+          </div>
+
+          <div className="bg-electron-card border border-electron-border rounded-2xl overflow-hidden">
+            <div className="flex border-b border-electron-border">
+              <button onClick={() => setActiveTab('waiting')} className={`flex-1 py-3 font-bold ${activeTab === 'waiting' ? 'bg-electron-bg text-white border-b-2 border-gray-400' : 'text-gray-500'}`}>⏳ {t('admin.waiting')} ({liveStatus.waiting.length})</button>
+              <button onClick={() => setActiveTab('correct')} className={`flex-1 py-3 font-bold ${activeTab === 'correct' ? 'bg-green-500/10 text-green-400 border-b-2 border-green-500' : 'text-gray-500'}`}>✅ {t('admin.correct')} ({liveStatus.correct.length})</button>
+              <button onClick={() => setActiveTab('wrong')} className={`flex-1 py-3 font-bold ${activeTab === 'wrong' ? 'bg-red-500/10 text-red-400 border-b-2 border-red-500' : 'text-gray-500'}`}>❌ {t('admin.wrong')} ({liveStatus.wrong.length})</button>
+            </div>
+            <div className="p-4 min-h-[200px] max-h-[300px] overflow-y-auto">
+              {liveStatus[activeTab].length === 0 ? (
+                <div className="text-center text-gray-600 py-8">لا يوجد طلاب</div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {liveStatus[activeTab].map(s => (
+                    <div key={s.id} className="flex justify-between items-center px-4 py-2 bg-electron-bg rounded-lg border border-electron-border">
+                      <span className="font-bold">{s.name}</span>
+                      {activeTab !== 'waiting' && <span className="font-mono text-xs text-gray-400 truncate max-w-[150px]" dir="ltr">{s.answer}</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

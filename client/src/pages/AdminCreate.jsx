@@ -63,17 +63,17 @@ export default function AdminCreate() {
       </div>
 
       <div className="flex flex-wrap gap-3 mb-6">
-        <button onClick={() => setSelected(defaultZ)} className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-green-400">أول 30 عنصر</button>
-        <button onClick={() => setSelected([...defaultZ].sort(() => 0.5 - Math.random()).slice(0, 20))} className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-green-400">20 عشوائي</button>
-        <button onClick={() => setSelected(allZ)} className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-green-400 font-bold text-green-400">كل العناصر (118)</button>
-        <button onClick={() => setSelected([])} className="px-5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm hover:bg-red-500/20">مسح الكل</button>
+        <button onClick={() => setSelected(defaultZ)} className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-green-400">{t('admin.default30')}</button>
+        <button onClick={() => setSelected([...defaultZ].sort(() => 0.5 - Math.random()).slice(0, 20))} className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-green-400">{t('admin.select20Random')}</button>
+        <button onClick={() => setSelected(allZ)} className="px-5 py-2.5 rounded-xl bg-electron-card border border-electron-border text-sm hover:border-green-400 font-bold text-green-400">{t('admin.selectAll')} (118)</button>
+        <button onClick={() => setSelected([])} className="px-5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm hover:bg-red-500/20">{t('admin.clearAll')}</button>
       </div>
 
       <PeriodicTable selected={selected} onChange={setSelected} />
 
       <div className="mt-8 flex justify-center">
-        <button onClick={handleCreate} disabled={loading || selected.length === 0} className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:scale-105 transition-transform disabled:opacity-50">
-          {loading ? '⏳ جاري الإنشاء...' : `🚀 إنشاء الروم (${selected.length})`}
+        <button onClick={handleCreate} disabled={loading || selected.length === 0} className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:scale-105 transition-transform disabled:opacity-50 shadow-lg shadow-green-500/20">
+          {loading ? '⏳ جاري الإنشاء...' : `🚀 ${t('admin.createBtn')} (${selected.length})`}
         </button>
       </div>
     </div>

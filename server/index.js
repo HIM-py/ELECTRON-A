@@ -13,7 +13,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: { origin: '*', methods: ['GET', 'POST'] },
-  transports: ['polling', 'websocket'], // Polling أولاً لضمان الاستقرار في Render
+  transports: ['polling', 'websocket'],
   allowEIO3: true,
   pingTimeout: 60000,
   pingInterval: 25000
@@ -40,27 +40,27 @@ function shuffle(arr) {
 function buildQuestions(zList) {
   const selected = ELEMENTS.filter(el => zList.includes(el.z));
   return shuffle(selected).map(el => ({
-    z: el.z,
-    symbol: el.symbol,
-    name_ar: el.ar,
-    name_en: el.en,
-    answer: el.answer
+    z: el.z, symbol: el.symbol, name_ar: el.ar, name_en: el.en, answer: el.answer
   }));
 }
+
+// المتغيرات
+const adminSockets = new Map();   
+const roomTimers = new Map();     
+const roomQuestions = new Map();  
+const submittedAnswers = new Map(); 
 
 // ============ REST Routes ============
 
 app.get('/api/elements', (req, res) => {
-  res.json(ELEMENTS.map(e => ({
-    z: e.z, symbol: e.symbol, ar: e.ar, en: e.en
-  })));
+  res.json(ELEMENTS.map(e => ({ z: e.z, symbol: e.symbol, ar: e.ar, en: e.en })));
 });
 
 app.get('/api/default-selection', (req, res) => {
   res.json({ zList: DEFAULT_Z });
 });
 
-// مسار جديد لإنشاء الغرفة
+// مسار إنشاء الروم الجديد
 app.post('/api/room/create', async (req, res) => {
   try {
     const { zList } = req.body;
@@ -78,8 +78,7 @@ app.post('/api/room/create', async (req, res) => {
     if (!code) return res.status(500).json({ error: 'code_gen_failed' });
 
     const { rows } = await pool.query(
-      `INSERT INTO rooms (code, status, questions, current_question)
-       VALUES ($1, 'waiting', $2, 0) RETURNING id, code`,
+      `INSERT INTO rooms (code, status, questions, current_question) VALUES ($1, 'waiting', $2, 0) RETURNING id, code`,
       [code, JSON.stringify(questions)]
     );
     
@@ -94,7 +93,7 @@ app.post('/api/room/create', async (req, res) => {
   }
 });
 
-// مسار جديد لبدء الاختبار
+// مسار بدء الاختبار الجديد
 app.post('/api/room/:roomId/start', async (req, res) => {
   try {
     const { roomId } = req.params;
@@ -106,12 +105,8 @@ app.post('/api/room/:roomId/start', async (req, res) => {
     roomQuestions.set(parseInt(roomId), questions);
     if (!submittedAnswers.has(parseInt(roomId))) submittedAnswers.set(parseInt(roomId), new Map());
 
-    await pool.query(
-      `UPDATE rooms SET status = 'active', current_question = 0, question_started_at = NOW() WHERE id = $1`,
-      [roomId]
-    );
+    await pool.query(`UPDATE rooms SET status = 'active', current_question = 0, question_started_at = NOW() WHERE id = $1`, [roomId]);
 
-    // إرسال السؤال الأول عبر السوكيت للطلاب
     sendQuestion(parseInt(roomId), 0);
     startQuestionTimer(parseInt(roomId), 0);
 
@@ -124,10 +119,7 @@ app.post('/api/room/:roomId/start', async (req, res) => {
 
 app.get('/api/room/:code', async (req, res) => {
   try {
-    const { rows } = await pool.query(
-      'SELECT id, code, status, current_question FROM rooms WHERE code = $1',
-      [req.params.code]
-    );
+    const { rows } = await pool.query('SELECT id, code, status, current_question FROM rooms WHERE code = $1', [req.params.code]);
     if (rows.length === 0) return res.status(404).json({ error: 'room_not_found' });
     res.json(rows[0]);
   } catch (e) {
@@ -136,20 +128,12 @@ app.get('/api/room/:code', async (req, res) => {
 });
 
 // ============ Socket.io ============
-const adminSockets = new Map();   
-const roomTimers = new Map();     
-const roomQuestions = new Map();  
-const submittedAnswers = new Map(); 
-
 io.on('connection', (socket) => {
   console.log('🔌 connected:', socket.id);
 
   socket.on('admin:getStudents', async ({ roomId }, cb) => {
     try {
-      const { rows } = await pool.query(
-        'SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY joined_at',
-        [roomId]
-      );
+      const { rows } = await pool.query('SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY joined_at', [roomId]);
       cb({ ok: true, students: rows });
     } catch (e) {
       cb({ ok: false, error: 'server_error' });
@@ -163,10 +147,7 @@ io.on('connection', (socket) => {
       if (roomRows.length === 0) return cb({ ok: false, error: 'room_not_found' });
       const room = roomRows[0];
 
-      const { rows: exist } = await pool.query(
-        'SELECT id FROM students WHERE room_id = $1 AND LOWER(name) = LOWER($2)',
-        [room.id, name.trim()]
-      );
+      const { rows: exist } = await pool.query('SELECT id FROM students WHERE room_id = $1 AND LOWER(name) = LOWER($2)', [room.id, name.trim()]);
       if (exist.length > 0) return cb({ ok: false, error: 'name_taken' });
 
       const { rows: inserted } = await pool.query(
@@ -209,9 +190,7 @@ io.on('connection', (socket) => {
         [studentId, questionIndex, answer || '', correct]
       );
 
-      if (correct) {
-        await pool.query('UPDATE students SET score = score + 1 WHERE id = $1', [studentId]);
-      }
+      if (correct) await pool.query('UPDATE students SET score = score + 1 WHERE id = $1', [studentId]);
       set.add(questionIndex);
       submittedAnswers.set(roomId, roomMap);
 
@@ -249,28 +228,6 @@ io.on('connection', (socket) => {
       cb({ ok: false, error: 'server_error' });
     }
   });
-
-  socket.on('admin:getLiveStatus', async ({ roomId, questionIndex }, cb) => {
-    try {
-      const { rows: students } = await pool.query(
-        'SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY joined_at', [roomId]
-      );
-      const { rows: answers } = await pool.query(
-        `SELECT a.student_id, a.is_correct FROM answers a JOIN students s ON s.id = a.student_id WHERE s.room_id = $1 AND a.question_index = $2`,
-        [roomId, questionIndex]
-      );
-      const ansMap = new Map(answers.map(a => [a.student_id, a.is_correct]));
-      const waiting = [], correct = [], wrong = [];
-      for (const s of students) {
-        if (!ansMap.has(s.id)) waiting.push(s);
-        else if (ansMap.get(s.id)) correct.push(s);
-        else wrong.push(s);
-      }
-      cb({ ok: true, waiting, correct, wrong });
-    } catch (e) {
-      cb({ ok: false, error: 'server_error' });
-    }
-  });
 });
 
 function clearTimer(roomId) {
@@ -290,7 +247,6 @@ async function sendQuestion(roomId, index) {
   const q = questions[index];
   const publicQ = { index, total: questions.length, z: q.z, symbol: q.symbol, name_ar: q.name_ar, name_en: q.name_en, duration: QUESTION_DURATION };
   
-  // إرسال للمشرف والطلاب
   io.to(`room:${roomId}`).emit('quiz:question', publicQ);
   io.to(`admin:${roomId}`).emit('admin:question', { ...publicQ, answer: q.answer });
 }
@@ -323,9 +279,7 @@ async function advanceQuestion(roomId, forced) {
 }
 
 async function getResults(roomId) {
-  const { rows } = await pool.query(
-    `SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY score DESC, name ASC`, [roomId]
-  );
+  const { rows } = await pool.query(`SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY score DESC, name ASC`, [roomId]);
   return rows;
 }
 
