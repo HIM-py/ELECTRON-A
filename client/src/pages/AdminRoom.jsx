@@ -80,7 +80,7 @@ export default function AdminRoom() {
       socket.off('admin:answerSubmitted');
       socket.off('admin:questionClosed');
       socket.off('quiz:ended');
-      socket.disconnect(); // إغلاق الاتصال الحالي
+      socket.disconnect(); 
     };
   }, [navigate, students]);
 
@@ -97,7 +97,10 @@ export default function AdminRoom() {
 
   const handleStart = () => {
     socketRef.current.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
-      if (!res.ok) alert('Error starting quiz');
+      if (!res.ok) {
+        console.error("Start Quiz Error:", res.error);
+        alert('Error starting quiz: ' + res.error);
+      }
     });
   };
 

@@ -195,24 +195,30 @@ io.on('connection', (socket) => {
       if (adminSockets.get(roomId) !== socket.id)
         return cb({ ok: false, error: 'not_admin' });
 
+      // جلب الأسئلة مباشرة من قاعدة البيانات لضمان عدم وجود أخطاء بالذاكرة
       const { rows } = await pool.query(
         'SELECT questions FROM rooms WHERE id = $1', [roomId]
       );
       if (rows.length === 0) return cb({ ok: false, error: 'room_not_found' });
 
-      const questions = roomQuestions.get(roomId) || rows[0].questions;
+      const questions = rows[0].questions;
+      if (!questions || questions.length === 0) {
+         return cb({ ok: false, error: 'no_questions' });
+      }
+
+      // تحديث الذاكرة المؤقتة
       roomQuestions.set(roomId, questions);
       if (!submittedAnswers.has(roomId)) submittedAnswers.set(roomId, new Map());
 
+      // تحديث حالة الغرفة
       await pool.query(
         `UPDATE rooms SET status = 'active', current_question = 0,
          question_started_at = NOW() WHERE id = $1`,
         [roomId]
       );
 
+      // إرسال السؤال الأول وتشغيل المؤقت
       sendQuestion(roomId, 0);
-
-      // تشغيل المؤقت
       startQuestionTimer(roomId, 0);
 
       cb({ ok: true });
