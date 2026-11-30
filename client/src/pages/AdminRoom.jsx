@@ -100,27 +100,34 @@ export default function AdminRoom() {
     if (isStarting) return;
     setIsStarting(true);
 
-    // 1. التأكد من أن السوكيت متصل، وإلا نقوم بإعادة الاتصال
-    if (!socketRef.current.connected) {
-      socketRef.current.connect();
+    const socket = socketRef.current;
+
+    // التأكد من أن السوكيت متصل
+    if (!socket.connected) {
+      socket.connect(); // محاولة الاتصال
+      // انتظار ثانية واحدة حتى يتم الاتصال
+      setTimeout(() => {
+         socket.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
+            if (!res || !res.ok) {
+              setIsStarting(false);
+              alert('Error: ' + (res?.error || 'Connection failed. Please refresh.'));
+            }
+         });
+      }, 1000);
+      return;
     }
 
-    // 2. مؤقت أمان في المتصفح: إذا لم يرد السيرفر خلال 5 ثوانٍ، نفك التعليق
     const clientTimeout = setTimeout(() => {
       setIsStarting(false);
       alert('انتهت مهلة الاتصال بالسيرفر. يرجى تحديث الصفحة (F5) والمحاولة مرة أخرى.');
     }, 5000);
 
-    // 3. إرسال الطلب
-    socketRef.current.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
-      clearTimeout(clientTimeout); // إلغاء المؤقت إذا وصل الرد
-      
+    socket.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
+      clearTimeout(clientTimeout);
       if (!res || !res.ok) {
         setIsStarting(false);
-        console.error("Start Quiz Error:", res?.error);
         alert('Error starting quiz: ' + (res?.error || 'Server did not respond.'));
       }
-      // لا نفك التعليق هنا إذا نجح، لأن صفحة الأسئلة ستفتح تلقائياً
     });
   };
 

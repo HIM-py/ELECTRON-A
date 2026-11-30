@@ -3,16 +3,17 @@ import { io } from 'socket.io-client';
 let socket = null;
 
 export function getSocket() {
-  // إذا كان هناك اتصال سابق، نقوم بقطعه أولاً لضمان عدم التداخل
   if (socket) {
     socket.disconnect();
   }
   
-  // إنشاء اتصال جديد ونظيف
   socket = io('/', {
     autoConnect: true,
     transports: ['websocket', 'polling'],
-    forceNew: true // إجبار المتصفح على إنشاء اتصال جديد ونظيف
+    reconnection: true,           // تفعيل إعادة الاتصال التلقائي
+    reconnectionAttempts: 10,     // عدد المحاولات
+    reconnectionDelay: 1000,      // وقت الانتظار بين كل محاولة
+    forceNew: true
   });
   
   return socket;
