@@ -18,9 +18,7 @@ const io = new Server(server, {
 app.use(cors());
 app.use(express.json());
 
-const QUESTION_DURATION = 45; // ثانية
-
-// ============ Helpers ============
+const QUESTION_DURATION = 45;
 
 function generateCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
@@ -46,8 +44,6 @@ function buildQuestions(zList) {
   }));
 }
 
-// ============ REST Routes ============
-
 app.get('/api/elements', (req, res) => {
   res.json(ELEMENTS.map(e => ({
     z: e.z, symbol: e.symbol, ar: e.ar, en: e.en
@@ -70,8 +66,6 @@ app.get('/api/room/:code', async (req, res) => {
     res.status(500).json({ error: 'server_error' });
   }
 });
-
-// ============ Socket.io ============
 
 const adminSockets = new Map();   
 const roomTimers = new Map();     
@@ -180,10 +174,8 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ---------- مشرف: بدء الاختبار ----------
   socket.on('admin:startQuiz', async ({ roomId }, cb) => {
     try {
-      // 1. جلب الغرفة والأسئلة من قاعدة البيانات
       const { rows } = await pool.query(
         'SELECT questions FROM rooms WHERE id = $1', [roomId]
       );
@@ -195,18 +187,15 @@ io.on('connection', (socket) => {
         return cb({ ok: false, error: 'no_questions' });
       }
 
-      // 2. تحديث الذاكرة المؤقتة للسيرفر
       roomQuestions.set(roomId, questions);
       if (!submittedAnswers.has(roomId)) submittedAnswers.set(roomId, new Map());
 
-      // 3. تحديث حالة الروم في قاعدة البيانات إلى "active"
       await pool.query(
         `UPDATE rooms SET status = 'active', current_question = 0,
          question_started_at = NOW() WHERE id = $1`,
         [roomId]
       );
 
-      // 4. إرسال السؤال الأول للطلاب والمشرف
       sendQuestion(roomId, 0);
       startQuestionTimer(roomId, 0);
 
@@ -273,10 +262,6 @@ io.on('connection', (socket) => {
 
   socket.on('admin:forceNext', async ({ roomId }, cb) => {
     try {
-      if (adminSockets.get(roomId) !== socket.id) {
-        adminSockets.set(roomId, socket.id);
-        socket.join(`admin:${roomId}`);
-      }
       await advanceQuestion(roomId, true);
       cb({ ok: true });
     } catch (e) {
@@ -286,11 +271,6 @@ io.on('connection', (socket) => {
 
   socket.on('admin:endQuiz', async ({ roomId }, cb) => {
     try {
-      if (adminSockets.get(roomId) !== socket.id) {
-        adminSockets.set(roomId, socket.id);
-        socket.join(`admin:${roomId}`);
-      }
-
       clearTimer(roomId);
       await pool.query(
         "UPDATE rooms SET status = 'ended' WHERE id = $1", [roomId]
