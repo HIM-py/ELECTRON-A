@@ -8,11 +8,11 @@ export function getSocket() {
   }
   
   socket = io('/', {
-    transports: ['websocket'], // إجبار WebSocket لتخطي مشاكل Render
-    reconnection: true,           // تفعيل إعادة الاتصال التلقائي
-    reconnectionAttempts: 20,     // عدد المحاولات
-    reconnectionDelay: 2000,      // وقت الانتظار بين كل محاولة
-    timeout: 20000,               // مهلة الاتصال
+    transports: ['polling', 'websocket'], // Polling أولاً (أكثر استقراراً في Render)
+    reconnection: true,
+    reconnectionAttempts: 30,
+    reconnectionDelay: 1000,
+    timeout: 30000,
     forceNew: true
   });
   

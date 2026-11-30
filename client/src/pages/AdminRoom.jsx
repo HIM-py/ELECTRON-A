@@ -18,6 +18,7 @@ export default function AdminRoom() {
   const [activeTab, setActiveTab] = useState('waiting');
   
   const [isStarting, setIsStarting] = useState(false);
+  const [connectionFailed, setConnectionFailed] = useState(false);
 
   useEffect(() => {
     const data = JSON.parse(sessionStorage.getItem('admin'));
@@ -29,6 +30,15 @@ export default function AdminRoom() {
 
     const socket = getSocket();
     socketRef.current = socket;
+
+    socket.on('connect', () => {
+      console.log("✅ Connected to server");
+      setConnectionFailed(false);
+    });
+
+    socket.on('disconnect', () => {
+      console.log("❌ Disconnected from server");
+    });
 
     socket.emit('admin:getStudents', { roomId: data.roomId }, (res) => {
       if (res && res.ok) setStudents(res.students);
@@ -76,6 +86,8 @@ export default function AdminRoom() {
     });
 
     return () => {
+      socket.off('connect');
+      socket.off('disconnect');
       socket.off('admin:studentJoined');
       socket.off('admin:question');
       socket.off('admin:answerSubmitted');
@@ -98,32 +110,30 @@ export default function AdminRoom() {
   const handleStart = () => {
     if (isStarting) return;
     setIsStarting(true);
+    setConnectionFailed(false);
     
     const socket = socketRef.current;
 
-    // محاولة الاتصال إذا كان مقطوعاً
     if (!socket.connected) {
       socket.connect();
     }
 
-    // الانتظار حتى يتم الاتصال أو انتهاء المهلة (10 ثوانٍ كحد أقصى)
     let attempts = 0;
     const interval = setInterval(() => {
       attempts++;
       
       if (socket.connected) {
         clearInterval(interval);
-        // إرسال الطلب بعد نجاح الاتصال
         socket.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
           if (!res || !res.ok) {
             setIsStarting(false);
             alert('خطأ في بدء الاختبار: ' + (res?.error || 'لم يستجب السيرفر'));
           }
         });
-      } else if (attempts >= 20) { // 20 * 0.5 = 10 ثوانٍ
+      } else if (attempts >= 30) { // 30 * 0.5 = 15 ثانية
         clearInterval(interval);
         setIsStarting(false);
-        alert('فشل الاتصال بالسيرفر. يرجى تحديث الصفحة والمحاولة مجدداً.');
+        setConnectionFailed(true);
       }
     }, 500);
   };
@@ -167,27 +177,38 @@ export default function AdminRoom() {
             )}
           </div>
 
-          <button
-            onClick={handleStart}
-            disabled={students.length === 0 || isStarting}
-            className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:bg-green-600 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-green-500/20"
-          >
-            {isStarting ? '⏳ جاري الاتصال والبدء...' : `▶️ ${t('admin.startQuiz')}`}
-          </button>
+          {connectionFailed ? (
+            <div className="flex flex-col items-center gap-4">
+              <p className="text-red-400 text-center">فشل الاتصال بالسيرفر (قد يكون في وضع السكون).</p>
+              <button
+                onClick={() => window.location.reload()}
+                className="px-8 py-3 rounded-xl bg-electron-border text-white font-bold hover:bg-gray-700 transition"
+              >
+                🔄 تحديث الصفحة
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={handleStart}
+              disabled={students.length === 0 || isStarting}
+              className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:bg-green-600 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-green-500/20"
+            >
+              {isStarting ? '⏳ جاري الاتصال والبدء...' : `▶️ ${t('admin.startQuiz')}`}
+            </button>
+          )}
         </div>
       )}
 
       {status === 'active' && currentQuestion && (
         <div>
+          {/* ... نفس كود الأسئلة السابق ... */}
           <div className="flex flex-col md:flex-row justify-between items-center bg-electron-card border border-electron-border rounded-2xl p-6 mb-6">
             <div className="text-xl font-bold mb-4 md:mb-0">
               {t('common.question')} {currentQuestion.index + 1} {t('common.of')} {currentQuestion.total}
             </div>
-            
             <div className={`text-4xl font-mono font-black ${timeLeft <= 10 ? 'text-red-500 animate-pulse' : 'text-electron-accent'}`}>
               ⏱️ {timeLeft}s
             </div>
-
             <div className="flex gap-2 mt-4 md:mt-0">
               <button onClick={handleNext} className="px-4 py-2 bg-electron-border text-sm rounded-lg hover:bg-gray-700">
                 ⏭️ {t('admin.forceNext')}
@@ -209,7 +230,6 @@ export default function AdminRoom() {
             <div className="mt-4 text-sm text-gray-500">
               {t('quiz.atomicNumber')}: {currentQuestion.z}
             </div>
-            
             <div className="mt-6 pt-6 border-t border-electron-border">
               <span className="text-sm text-gray-500">{t('admin.correctAnswer')}: </span>
               <span className="font-mono text-electron-accent text-lg bg-electron-bg px-3 py-1 rounded-md" dir="ltr">
