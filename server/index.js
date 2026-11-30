@@ -192,8 +192,12 @@ io.on('connection', (socket) => {
   // ---------- مشرف: بدء الاختبار ----------
   socket.on('admin:startQuiz', async ({ roomId }, cb) => {
     try {
-      if (adminSockets.get(roomId) !== socket.id)
-        return cb({ ok: false, error: 'not_admin' });
+      // إذا تغير الـ Socket ID الخاص بالمشرف، نقوم بتحديثه تلقائياً بدلاً من رفض الطلب
+      if (adminSockets.get(roomId) !== socket.id) {
+        console.log(`🔄 Updating admin socket for room ${roomId} from ${adminSockets.get(roomId)} to ${socket.id}`);
+        adminSockets.set(roomId, socket.id);
+        socket.join(`admin:${roomId}`);
+      }
 
       // جلب الأسئلة مباشرة من قاعدة البيانات لضمان عدم وجود أخطاء بالذاكرة
       const { rows } = await pool.query(
@@ -289,8 +293,11 @@ io.on('connection', (socket) => {
   // ---------- مشرف: انتقال إجباري ----------
   socket.on('admin:forceNext', async ({ roomId }, cb) => {
     try {
-      if (adminSockets.get(roomId) !== socket.id)
-        return cb({ ok: false, error: 'not_admin' });
+      // تحديث المشرف تلقائياً في حال تغير الـ Socket
+      if (adminSockets.get(roomId) !== socket.id) {
+        adminSockets.set(roomId, socket.id);
+        socket.join(`admin:${roomId}`);
+      }
       await advanceQuestion(roomId, true);
       cb({ ok: true });
     } catch (e) {
@@ -301,8 +308,10 @@ io.on('connection', (socket) => {
   // ---------- مشرف: إنهاء الاختبار ----------
   socket.on('admin:endQuiz', async ({ roomId }, cb) => {
     try {
-      if (adminSockets.get(roomId) !== socket.id)
-        return cb({ ok: false, error: 'not_admin' });
+      if (adminSockets.get(roomId) !== socket.id) {
+        adminSockets.set(roomId, socket.id);
+        socket.join(`admin:${roomId}`);
+      }
 
       clearTimer(roomId);
       await pool.query(
@@ -348,12 +357,8 @@ io.on('connection', (socket) => {
 
   // ---------- قطع الاتصال ----------
   socket.on('disconnect', () => {
-    for (const [roomId, sockId] of adminSockets.entries()) {
-      if (sockId === socket.id) {
-        clearTimer(roomId);
-        adminSockets.delete(roomId);
-      }
-    }
+    // لا نحذف المشرف من الذاكرة فوراً، لأننا نحدثه تلقائياً عند إعادة الاتصال
+    console.log('🔌 disconnected:', socket.id);
   });
 });
 
@@ -376,7 +381,7 @@ async function sendQuestion(roomId, index) {
   const questions = roomQuestions.get(roomId);
   if (!questions || !questions[index]) return;
   const q = questions[index];
-  // نرسل للطلاب بدون الجواب
+  
   const publicQ = {
     index,
     total: questions.length,
@@ -401,13 +406,11 @@ async function advanceQuestion(roomId, forced) {
     const questions = roomQuestions.get(roomId) || rows[0].questions;
     const next = cur + 1;
 
-    // إبلاغ نهاية السؤال (للمشرف ليحدّث القوائم)
     io.to(`admin:${roomId}`).emit('admin:questionClosed', {
       questionIndex: cur, forced: !!forced
     });
 
     if (next >= questions.length) {
-      // انتهى
       await pool.query(
         "UPDATE rooms SET status = 'ended' WHERE id = $1", [roomId]
       );
