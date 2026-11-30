@@ -102,14 +102,14 @@ export default function AdminRoom() {
     socketRef.current.emit('admin:startQuiz', { roomId: adminData.roomId }, (res) => {
       if (!res || !res.ok) {
         setIsStarting(false);
-        console.error("Start Quiz Error:", res?.error);
-        alert('خطأ في بدء الاختبار: ' + (res?.error || 'لم يستجب السيرفر'));
+        // إظهار رسالة الخطأ الحقيقية للمشرف
+        alert('فشل بدء الاختبار. السبب: ' + (res?.error || 'لا يوجد رد من السيرفر'));
       }
     });
 
     setTimeout(() => {
       setIsStarting(false);
-    }, 4000);
+    }, 5000);
   };
 
   const handleNext = () => {

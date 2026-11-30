@@ -174,35 +174,47 @@ io.on('connection', (socket) => {
     }
   });
 
+  // ---------- مشرف: بدء الاختبار ----------
   socket.on('admin:startQuiz', async ({ roomId }, cb) => {
     try {
+      console.log(`▶️ Attempting to start quiz for room: ${roomId}`);
+
+      // 1. جلب الغرفة
       const { rows } = await pool.query(
         'SELECT questions FROM rooms WHERE id = $1', [roomId]
       );
       
-      if (rows.length === 0) return cb({ ok: false, error: 'room_not_found' });
+      if (rows.length === 0) {
+        console.log(`❌ Room ${roomId} not found in DB`);
+        return cb({ ok: false, error: 'room_not_found' });
+      }
 
       const questions = rows[0].questions;
       if (!questions || questions.length === 0) {
+        console.log(`❌ Room ${roomId} has no questions`);
         return cb({ ok: false, error: 'no_questions' });
       }
 
+      // 2. تحديث الذاكرة
       roomQuestions.set(roomId, questions);
       if (!submittedAnswers.has(roomId)) submittedAnswers.set(roomId, new Map());
 
+      // 3. تحديث حالة الروم
       await pool.query(
         `UPDATE rooms SET status = 'active', current_question = 0,
          question_started_at = NOW() WHERE id = $1`,
         [roomId]
       );
 
+      // 4. إرسال السؤال الأول
       sendQuestion(roomId, 0);
       startQuestionTimer(roomId, 0);
 
+      console.log(`✅ Quiz started successfully for room: ${roomId}`);
       cb({ ok: true });
     } catch (e) {
-      console.error('startQuiz error:', e);
-      cb({ ok: false, error: 'server_error' });
+      console.error('❌ startQuiz error:', e);
+      cb({ ok: false, error: 'server_error: ' + e.message });
     }
   });
 
