@@ -7,7 +7,6 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 relative overflow-hidden">
-      {/* خلفية ذرات */}
       <div className="absolute inset-0 opacity-20 pointer-events-none">
         <div className="absolute top-10 right-10 w-40 h-40 rounded-full border-2 border-electron-accent animate-pulse" />
         <div className="absolute bottom-20 left-20 w-32 h-32 rounded-full border-2 border-blue-400 animate-pulse" />
@@ -22,7 +21,7 @@ export default function Home() {
           {t('tagline')}
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+        <div className="flex flex-col sm:flex-row gap-4 justify-center flex-wrap">
           <button
             onClick={() => navigate('/admin')}
             className="px-8 py-5 rounded-2xl bg-electron-accent text-electron-bg font-black text-lg hover:scale-105 transition-transform shadow-lg shadow-yellow-500/30"
@@ -34,6 +33,13 @@ export default function Home() {
             className="px-8 py-5 rounded-2xl bg-electron-card border-2 border-electron-accent text-electron-accent font-black text-lg hover:scale-105 transition-transform"
           >
             🎓 {t('home.studentBtn')}
+          </button>
+          {/* الزر الجديد للجدول الدوري */}
+          <button
+            onClick={() => navigate('/periodic-table')}
+            className="px-8 py-5 rounded-2xl bg-electron-card border-2 border-blue-500 text-blue-400 font-black text-lg hover:scale-105 transition-transform"
+          >
+            🧪 {t('home.tableBtn')}
           </button>
         </div>
 
