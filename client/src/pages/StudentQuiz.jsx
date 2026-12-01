@@ -15,6 +15,9 @@ export default function StudentQuiz() {
   const [timeLeft, setTimeLeft] = useState(45);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [topStudents, setTopStudents] = useState([]);
+  
+  // حالة لحفظ النقاط المكتسبة
+  const [pointsEarned, setPointsEarned] = useState(0);
 
   useEffect(() => {
     const data = JSON.parse(sessionStorage.getItem('student'));
@@ -33,7 +36,6 @@ export default function StudentQuiz() {
           setShowLeaderboard(resData.showLeaderboard || false);
           
           if (resData.showLeaderboard) {
-             // جلب الطلاب لجلب الترتيب (نحتاج roomId، وهو موجود في بيانات الطالب)
              const stRes = await fetch(`/api/room/${data.roomId}/students`);
              const stData = await stRes.json();
              if (stData.ok) {
@@ -49,10 +51,11 @@ export default function StudentQuiz() {
              setSubmitted(false);
              setSubmitResult(null);
              setAnswer('');
+             setPointsEarned(0);
           }
         } else if (resData.status === 'ended') {
+          // عند الانتهاء، ننتقل لصفحة النتائج
           setStatus('ended');
-          sessionStorage.setItem('finalResults', JSON.stringify([]));
           navigate('/results');
         }
       } catch (e) {}
@@ -84,6 +87,7 @@ export default function StudentQuiz() {
       if (data.ok) {
         setSubmitted(true);
         setSubmitResult(data.isCorrect);
+        setPointsEarned(data.pointsEarned || 0); // حفظ النقاط المكتسبة
       }
     } catch (e) { alert('خطأ في الاتصال'); }
   };
@@ -91,13 +95,13 @@ export default function StudentQuiz() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
       
-      {/* شاشة الترتيب للطالب - تمت إضافة التأثير الناعم */}
+      {/* شاشة الترتيب للطالب */}
       <div className={`absolute inset-0 z-50 bg-electron-bg/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 transition-all duration-500 ease-in-out ${showLeaderboard ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}>
         <h1 className="text-5xl font-black text-electron-accent mb-8 animate-bounce">🏆 المتصدرون</h1>
         <div className="w-full max-w-md bg-electron-card border border-electron-border rounded-3xl p-6 shadow-2xl space-y-3">
           {topStudents.length === 0 && <p className="text-center text-gray-400">لا يوجد لاعبون</p>}
           {topStudents.map((s, idx) => (
-            <div key={s.id} className={`flex justify-between items-center p-4 rounded-xl ${idx === 0 ? 'bg-yellow-500/20 border border-yellow-500' : idx === 1 ? 'bg-gray-400/20 border border-gray-400' : 'bg-orange-500/20 border border-orange-500'}`}>
+            <div key={s.id} className={`flex justify-between items-center p-4 rounded-xl transition-all ${idx === 0 ? 'bg-yellow-500/20 border border-yellow-500 scale-105 shadow-lg' : idx === 1 ? 'bg-gray-400/20 border border-gray-400' : 'bg-orange-500/20 border border-orange-500'}`}>
               <div className="flex items-center gap-3">
                 <span className="text-2xl font-black text-gray-400">#{idx + 1}</span>
                 <span className="text-lg font-bold">{s.name}</span>
@@ -109,7 +113,7 @@ export default function StudentQuiz() {
         <p className="text-gray-400 mt-8 animate-pulse text-lg">جاري تحضير السؤال التالي...</p>
       </div>
 
-      {/* باقي واجهة الطالب مع تأثير التلاشي */}
+      {/* باقي واجهة الطالب */}
       <div className={`w-full max-w-xl transition-opacity duration-500 ${showLeaderboard ? 'opacity-0' : 'opacity-100'}`}>
         {status === 'waiting' && (
           <div className="text-center">
@@ -180,6 +184,10 @@ export default function StudentQuiz() {
                    submitResult === false ? t('quiz.submittedWrong') : 
                    t('quiz.submitted')}
                 </p>
+                {/* عرض النقاط هنا */}
+                {submitResult === true && (
+                   <p className="text-2xl font-black text-green-500 mt-2">+{pointsEarned} نقطة</p>
+                )}
                 <p className="text-sm mt-2 opacity-70">{t('quiz.waitingForNext')}</p>
               </div>
             )}
