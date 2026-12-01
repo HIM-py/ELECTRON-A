@@ -6,8 +6,12 @@ CREATE TABLE IF NOT EXISTS rooms (
   questions JSONB NOT NULL,
   current_question INT DEFAULT 0,
   question_started_at TIMESTAMP,
+  admin_token VARCHAR(64),
   created_at TIMESTAMP DEFAULT NOW()
 );
+
+-- Migration: إضافة العمود إن كان الجدول موجوداً مسبقاً
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS admin_token VARCHAR(64);
 
 -- Students
 CREATE TABLE IF NOT EXISTS students (
