@@ -20,7 +20,6 @@ export default function AdminRoom() {
     if (!data) { navigate('/admin'); return; }
     setAdminData(data);
 
-    // جلب الطلاب في البداية
     fetch(`/api/room/${data.roomId}/status`)
       .then(res => res.json())
       .then(res => {
@@ -29,7 +28,6 @@ export default function AdminRoom() {
         }
       });
 
-    // Polling لجلب حالة الاختبار كل 3 ثوانٍ
     const interval = setInterval(async () => {
       try {
         const res = await fetch(`/api/room/${data.roomId}/status`);
@@ -63,13 +61,8 @@ export default function AdminRoom() {
   const handleStart = async () => {
     if (isStarting) return;
     setIsStarting(true);
-    
-    // تغيير الحالة فوراً لكي تختفي الشاشة وتظهر الأسئلة بدون انتظار السيرفر
-    setStatus('active');
-    
-    // إرسال الطلب للسيرفر في الخلفية (بدون انتظار الرد)
-    fetch(`/api/room/${adminData.roomId}/start`, { method: 'POST' })
-      .catch(err => console.error('Fetch error:', err));
+    setStatus('active'); // تغيير فوري للواجهة
+    fetch(`/api/room/${adminData.roomId}/start`, { method: 'POST' }).catch(() => {});
   };
 
   const handleForceNext = async () => {
@@ -175,7 +168,6 @@ export default function AdminRoom() {
         </div>
       )}
       
-      {/* حالة الانتقال: يظهر شاشة تحميل بسيطة إذا تغيرت الحالة إلى active ولكن السؤال لم يصل بعد */}
       {status === 'active' && !currentQuestion && (
         <div className="flex flex-col items-center justify-center min-h-[80vh]">
            <div className="w-16 h-16 border-4 border-electron-accent border-t-transparent rounded-full animate-spin mb-4"></div>
