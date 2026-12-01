@@ -35,7 +35,12 @@ const translations = {
       createBtn: 'إنشاء الروم', roomCode: 'رمز الروم', shareCode: 'شارك هذا الرمز مع طلابك',
       students: 'الطلاب', noStudents: 'لم ينضم أي طالب بعد', startQuiz: 'بدء الاختبار',
       forceNext: 'انتقال إجباري', endQuiz: 'إنهاء الاختبار', currentQuestion: 'السؤال الحالي',
-      correctAnswer: 'الجواب الصحيح', waiting: 'المنتظرون', correct: 'الصح', wrong: 'الخطأ', studentJoined: 'انضم طالب جديد'
+      correctAnswer: 'الجواب الصحيح', waiting: 'المنتظرون', correct: 'الصح', wrong: 'الخطأ', studentJoined: 'انضم طالب جديد',
+      categories: {
+        alkali: 'فلزات قلوية', alkaline: 'فلزات قلوية ترابية', lanthanide: 'لانثانيدات',
+        actinide: 'أكتينيدات', transition: 'فلزات انتقالية', 'post-transition': 'فلزات ما بعد انتقالية',
+        metalloid: 'أشباه فلزات', nonmetal: 'لافلزات', noble: 'غازات نبيلة', unknown: 'غير معروف'
+      }
     },
     quiz: {
       questionTitle: 'ما توزيع الإلكترونات لـ', atomicNumber: 'العدد الذري', answerLabel: 'الإجابة',
@@ -82,7 +87,12 @@ const translations = {
       createBtn: 'Create Room', roomCode: 'Room Code', shareCode: 'Share this code with your students',
       students: 'Students', noStudents: 'No students joined yet', startQuiz: 'Start Quiz',
       forceNext: 'Force Next', endQuiz: 'End Quiz', currentQuestion: 'Current Question',
-      correctAnswer: 'Correct Answer', waiting: 'Waiting', correct: 'Correct', wrong: 'Wrong', studentJoined: 'A student joined'
+      correctAnswer: 'Correct Answer', waiting: 'Waiting', correct: 'Correct', wrong: 'Wrong', studentJoined: 'A student joined',
+      categories: {
+        alkali: 'Alkali Metals', alkaline: 'Alkaline Earth Metals', lanthanide: 'Lanthanides',
+        actinide: 'Actinides', transition: 'Transition Metals', 'post-transition': 'Post-Transition Metals',
+        metalloid: 'Metalloids', nonmetal: 'Other Nonmetals', noble: 'Noble Gases', unknown: 'Unknown'
+      }
     },
     quiz: {
       questionTitle: 'What is the electron configuration of', atomicNumber: 'Atomic Number', answerLabel: 'Answer',
