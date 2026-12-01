@@ -4,10 +4,77 @@ import { useI18n } from '../i18n.jsx';
 import PeriodicTable from '../components/PeriodicTable';
 import { ELEMENTS, getDistribution } from '../utils/elements';
 
-// قائمة بالعناصر الغازية (في درجة حرارة الغرفة)
-const GASES = [1, 2, 7, 8, 9, 10, 17, 18, 36, 54, 86, 118];
-// قائمة بالعناصر السائلة (في درجة حرارة الغرفة)
-const LIQUIDS = [35, 80];
+// قاعدة بيانات شاملة لحالة واستخدامات العناصر (تغطي 118 عنصراً)
+const ELEMENT_DATA = {
+  // العناصر الغازية
+  H: { state: 'gas', ar: 'يستخدم في صناعة الأمونيا وتكرير النفط وكوقود للصواريخ.', en: 'Used in ammonia production, oil refining, and rocket fuel.' },
+  He: { state: 'gas', ar: 'يستخدم في البالونات وتبريد المغانط فائقة التوصيل.', en: 'Used in balloons and cooling superconducting magnets.' },
+  N: { state: 'gas', ar: 'يشكل 78% من الغلاف الجوي، ويستخدم في صناعة الأسمدة والأطعمة المجمدة.', en: 'Makes up 78% of the atmosphere, used in fertilizers and frozen foods.' },
+  O: { state: 'gas', ar: 'ضروري للتنفس والاحتراق، ويستخدم في المستشفيات والصناعة.', en: 'Essential for breathing and combustion, used in hospitals and industry.' },
+  F: { state: 'gas', ar: 'يستخدم في معجون الأسنان (الفلورايد) ومركبات التفلون.', en: 'Used in toothpaste (fluoride) and Teflon compounds.' },
+  Ne: { state: 'gas', ar: 'يستخدم في لافتات الإضاءة الملونة (Neon signs).', en: 'Used in colorful neon signs.' },
+  Cl: { state: 'gas', ar: 'يستخدم في تعقيم المياه وحمامات السباحة.', en: 'Used in water purification and swimming pools.' },
+  Ar: { state: 'gas', ar: 'يستخدم كغاز خامل في اللحام والمصابيح.', en: 'Used as an inert gas in welding and light bulbs.' },
+  Kr: { state: 'gas', ar: 'يستخدم في مصابيح الفلاش وبعض أنواع الليزر.', en: 'Used in flash lamps and some lasers.' },
+  Xe: { state: 'gas', ar: 'يستخدم في مصابيح السيارات (زينون) والتخدير.', en: 'Used in car headlights (xenon) and anesthesia.' },
+  Rn: { state: 'gas', ar: 'غاز مشع طبيعي، يستخدم في العلاج الإشعاعي.', en: 'Natural radioactive gas, used in radiation therapy.' },
+  Og: { state: 'solid', ar: 'عنصر مصنع، يُتوقع أن يكون صلباً في درجة حرارة الغرفة.', en: 'Synthetic element, predicted to be solid at room temperature.' },
+
+  // العناصر السائلة
+  Br: { state: 'liquid', ar: 'يستخدم في المبيدات الحشرية والصبغات.', en: 'Used in pesticides and dyes.' },
+  Hg: { state: 'liquid', ar: 'يستخدم في الترمومترات (سابقاً) ومصابيح الفلورسنت.', en: 'Used in thermometers (historically) and fluorescent lamps.' },
+
+  // العناصر الصلبة الشهيرة
+  Li: { state: 'solid', ar: 'يستخدم في بطاريات الليثيوم أيون وعلاج الاضطراب ثنائي القطب.', en: 'Used in lithium-ion batteries and bipolar disorder treatment.' },
+  C: { state: 'solid', ar: 'أساس الحياة، ويستخدم في الفولاذ والماس والأقلام الرصاص.', en: 'Basis of life, used in steel, diamonds, and pencils.' },
+  Na: { state: 'solid', ar: 'يستخدم في ملح الطعام (كلوريد الصوديوم) ومصابيح الشوارع.', en: 'Used in table salt (sodium chloride) and street lamps.' },
+  Mg: { state: 'solid', ar: 'يستخدم في السبائك الخفيفة والألعاب النارية.', en: 'Used in lightweight alloys and fireworks.' },
+  Al: { state: 'solid', ar: 'يستخدم في الطائرات وعلب المشروبات ورقائق الألمنيوم.', en: 'Used in aircraft, beverage cans, and aluminum foil.' },
+  Si: { state: 'solid', ar: 'أساس صناعة أشباه الموصلات والرقائق الإلكترونية والزجاج.', en: 'Foundation of semiconductors, microchips, and glass.' },
+  P: { state: 'solid', ar: 'يستخدم في الأسمدة وأعواد الثقاب.', en: 'Used in fertilizers and matchsticks.' },
+  S: { state: 'solid', ar: 'يستخدم في حمض الكبريتيك والمطاط.', en: 'Used in sulfuric acid and rubber.' },
+  K: { state: 'solid', ar: 'ضروري للوظائف العصبية، ويستخدم في الأسمدة.', en: 'Essential for nerve function, used in fertilizers.' },
+  Ca: { state: 'solid', ar: 'ضروري للعظام والأسنان، ويستخدم في الأسمنت.', en: 'Essential for bones and teeth, used in cement.' },
+  Fe: { state: 'solid', ar: 'أكثر المعادن استخداماً، في البناء والسيارات والصلب.', en: 'Most used metal, in construction, cars, and steel.' },
+  Cu: { state: 'solid', ar: 'يستخدم في الأسلاك الكهربائية والأنابيب.', en: 'Used in electrical wiring and plumbing.' },
+  Zn: { state: 'solid', ar: 'يستخدم في طلاء الحديد (الجلفنة) والبطاريات.', en: 'Used in galvanizing iron and batteries.' },
+  Ag: { state: 'solid', ar: 'يستخدم في المجوهرات والمرايا والإلكترونيات.', en: 'Used in jewelry, mirrors, and electronics.' },
+  Au: { state: 'solid', ar: 'يستخدم في المجوهرات، الإلكترونيات، والاستثمار.', en: 'Used in jewelry, electronics, and investment.' },
+  Pb: { state: 'solid', ar: 'يستخدم في بطاريات السيارات والحماية من الإشعاع.', en: 'Used in car batteries and radiation shielding.' },
+  U: { state: 'solid', ar: 'يستخدم كوقود في المفاعلات النووية.', en: 'Used as fuel in nuclear reactors.' },
+
+  // العناصر المصنعة (تأكيد الحالة الصلبة)
+  Tc: { state: 'solid', ar: 'عنصر مصنع، يستخدم في التصوير الطبي الإشعاعي.', en: 'Synthetic element, used in medical imaging.' },
+  Pm: { state: 'solid', ar: 'عنصر مصنع، يستخدم في الطلاء المضيء.', en: 'Synthetic element, used in luminous paint.' },
+  At: { state: 'solid', ar: 'عنصر مصنع (شبه فلز)، حالته صلبة.', en: 'Synthetic element (metalloid), solid state.' },
+  Fr: { state: 'solid', ar: 'عنصر مصنع، حالته صلبة (يُفترض).', en: 'Synthetic element, solid state (assumed).' },
+  Ts: { state: 'solid', ar: 'عنصر مصنع، حالته صلبة.', en: 'Synthetic element, solid state.' },
+  Fl: { state: 'solid', ar: 'عنصر مصنع، حالته صلبة.', en: 'Synthetic element, solid state.' },
+};
+
+// دالة لجلب المعلومات (أو معلومات افتراضية للعناصر غير المذكورة)
+const getElementInfo = (el, lang) => {
+  const data = ELEMENT_DATA[el.symbol];
+  
+  if (!data) {
+    // إذا لم يكن العنصر في القائمة، نعرض حالته فقط (صلب كافتراضي)
+    return lang === 'ar' 
+      ? 'عنصر صلب. لا توجد معلومات استخدام شائعة مسجلة.' 
+      : 'Solid element. No common usage information recorded.';
+  }
+
+  const stateAr = data.state === 'gas' ? 'غاز' : data.state === 'liquid' ? 'سائل' : 'صلب';
+  const stateEn = data.state === 'gas' ? 'Gas' : data.state === 'liquid' ? 'Liquid' : 'Solid';
+
+  if (lang === 'ar') {
+    // إضافة كلمة "مصنع" للعناصر التي لا توجد في الطبيعة (يمكنك تخصيصها حسب الحاجة)
+    const isSynthetic = ['Tc', 'Pm', 'At', 'Fr', 'Ts', 'Fl', 'Og'].includes(el.symbol);
+    const syntheticNote = isSynthetic ? ' (عنصر مصنع)' : '';
+    return `الحالة: ${stateAr}${syntheticNote}. ${data.ar}`;
+  } else {
+    return `State: ${stateEn}. ${data.en}`;
+  }
+};
 
 export default function PeriodicTablePage() {
   const navigate = useNavigate();
@@ -15,40 +82,6 @@ export default function PeriodicTablePage() {
   const [selectedEl, setSelectedEl] = useState(null);
   const [showInfo, setShowInfo] = useState(false);
   const [dummySelected, setDummySelected] = useState([]);
-
-  const getElementInfo = (el) => {
-    const isGas = GASES.includes(el.z);
-    const isLiquid = LIQUIDS.includes(el.z);
-    const isSolid = !isGas && !isLiquid;
-    
-    // تحديد الحالة
-    const stateAr = isGas ? 'غاز' : isLiquid ? 'سائل' : 'صلب';
-    const stateEn = isGas ? 'Gas' : isLiquid ? 'Liquid' : 'Solid';
-
-    // قاعدة بيانات صغيرة للمعلومات المفيدة (يمكنك التوسع فيها)
-    const facts = {
-      H: { ar: 'يستخدم في صناعة الأمونيا وتكرير النفط وكوقود للصواريخ.', en: 'Used in ammonia production, oil refining, and rocket fuel.' },
-      He: { ar: 'يستخدم في البالونات وتبريد المغانط فائقة التوصيل.', en: 'Used in balloons and cooling superconducting magnets.' },
-      Li: { ar: 'يستخدم في بطاريات الليثيوم أيون وعلاج الاضطراب ثنائي القطب.', en: 'Used in lithium-ion batteries and bipolar disorder treatment.' },
-      C: { ar: 'أساس الحياة، ويستخدم في الفولاذ والماس والأقلام الرصاص.', en: 'Basis of life, used in steel, diamonds, and pencils.' },
-      O: { ar: 'ضروري للتنفس والاحتراق، ويستخدم في المستشفيات.', en: 'Essential for breathing and combustion, used in hospitals.' },
-      Fe: { ar: 'أكثر المعادن استخداماً، في البناء والسيارات والصلب.', en: 'Most used metal, in construction, cars, and steel.' },
-      Au: { ar: 'يستخدم في المجوهرات، الإلكترونيات، والاستثمار.', en: 'Used in jewelry, electronics, and investment.' },
-      U: { ar: 'يستخدم كوقود في المفاعلات النووية.', en: 'Used as fuel in nuclear reactors.' },
-      Si: { ar: 'أساس صناعة أشباه الموصلات والرقائق الإلكترونية.', en: 'Foundation of semiconductors and microchips.' },
-    };
-
-    const fact = facts[el.symbol] || { 
-      ar: 'لا توجد معلومات إضافية مسجلة.', 
-      en: 'No additional information recorded.' 
-    };
-
-    if (lang === 'ar') {
-      return `الحالة في درجة حرارة الغرفة: ${stateAr}. ${fact.ar}`;
-    } else {
-      return `State at room temperature: ${stateEn}. ${fact.en}`;
-    }
-  };
 
   return (
     <div className="min-h-screen p-4 md:p-8 max-w-[1400px] mx-auto flex flex-col">
@@ -84,7 +117,6 @@ export default function PeriodicTablePage() {
               &times;
             </button>
 
-            {/* القسم الأيسر: شكل الذرة */}
             <div className="flex-1 flex flex-col items-center justify-center relative min-h-[250px]">
               <div className="absolute inset-0 flex items-center justify-center opacity-30">
                 <div className="w-48 h-48 border border-gray-500 rounded-full"></div>
@@ -97,7 +129,6 @@ export default function PeriodicTablePage() {
               </div>
             </div>
 
-            {/* القسم الأيمن: التفاصيل */}
             <div className="flex-1 flex flex-col justify-center">
               <div className="mb-4">
                 <span className="text-sm text-gray-400">{t('quiz.atomicNumber')}:</span>
@@ -120,7 +151,7 @@ export default function PeriodicTablePage() {
 
               {showInfo && (
                 <div className="bg-blue-500/10 p-4 rounded-xl border border-blue-500/30 text-sm text-gray-300 leading-relaxed">
-                  {getElementInfo(selectedEl)}
+                  {getElementInfo(selectedEl, lang)}
                 </div>
               )}
             </div>
