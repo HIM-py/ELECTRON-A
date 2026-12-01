@@ -14,43 +14,76 @@ export default function AdminRoom() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const data = JSON.parse(sessionStorage.getItem('adminRoom'));
-    if (!data) { navigate('/admin'); return; }
-    setAdminData(data);
-    fetchStudents(data.roomId);
+    // 1. محاولة قراءة البيانات
+    const dataStr = sessionStorage.getItem('admin');
+    console.log("🔍 البيانات الموجودة في sessionStorage:", dataStr);
+    
+    if (!dataStr) {
+      console.warn("⚠️ لا توجد بيانات! سيتم التوجيه للصفحة الرئيسية.");
+      navigate('/admin');
+      return;
+    }
+
+    try {
+      const data = JSON.parse(dataStr);
+      console.log("✅ تم قراءة بيانات الأدمن بنجاح:", data);
+      
+      // التأكد من وجود roomId
+      if (!data.roomId) {
+        console.error("❌ خطأ: لا يوجد roomId في البيانات!");
+        navigate('/admin');
+        return;
+      }
+
+      setAdminData(data);
+      setLoading(false); // إيقاف التحميل فوراً بعد قراءة البيانات
+    } catch (e) {
+      console.error("❌ فشل تحليل البيانات:", e);
+      navigate('/admin');
+    }
   }, [navigate]);
 
-  const fetchStudents = async (roomId) => {
-    try {
-      const res = await fetch(`/api/room/${roomId}/students`);
-      const data = await res.json();
-      if (data.ok) setStudents(data.students);
-    } catch (e) {}
-  };
-
+  // 2. جلب قائمة الطلاب
   useEffect(() => {
     if (!adminData) return;
+    
+    const fetchStudents = async () => {
+      try {
+        const res = await fetch(`/api/room/${adminData.roomId}/students`);
+        const data = await res.json();
+        if (data.ok) setStudents(data.students);
+      } catch (e) {
+        console.error("خطأ في جلب الطلاب:", e);
+      }
+    };
+    
+    fetchStudents();
+  }, [adminData]);
+
+  // 3. تحديث حالة الغرفة (Polling)
+  useEffect(() => {
+    if (!adminData) return;
+    
     const interval = setInterval(async () => {
       try {
         const res = await fetch(`/api/room/${adminData.roomId}/status`);
         const data = await res.json();
+        
         if (data.ok) {
           setStatus('active');
           setCurrentQuestion(data.currentQuestion);
           setTimeLeft(data.timeLeft);
           setLiveStatus(data.liveStatus);
-          setLoading(false);
         } else if (data.status === 'ended') {
           setStatus('ended');
-          setLoading(false);
-        } else {
-          fetchStudents(adminData.roomId);
         }
       } catch (e) {}
     }, 2000);
+    
     return () => clearInterval(interval);
   }, [adminData]);
 
+  // 4. المؤقت
   useEffect(() => {
     let timer;
     if (status === 'active' && timeLeft > 0) {
@@ -59,13 +92,14 @@ export default function AdminRoom() {
     return () => clearInterval(timer);
   }, [status, timeLeft]);
 
+  // أزرار التحكم
   const handleStart = async () => {
     try {
       await fetch(`/api/room/${adminData.roomId}/start`, {
         method: 'POST',
         headers: { 'x-admin-token': adminData.adminToken }
       });
-    } catch (e) {}
+    } catch (e) { console.error(e); }
   };
 
   const handleNext = async () => {
@@ -74,7 +108,7 @@ export default function AdminRoom() {
         method: 'POST',
         headers: { 'x-admin-token': adminData.adminToken }
       });
-    } catch (e) {}
+    } catch (e) { console.error(e); }
   };
 
   const handleEnd = async () => {
@@ -83,13 +117,13 @@ export default function AdminRoom() {
         method: 'POST',
         headers: { 'x-admin-token': adminData.adminToken }
       });
-    } catch (e) {}
+    } catch (e) { console.error(e); }
   };
 
-  if (!adminData) return null;
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-white">جاري التحميل...</div>;
+  if (!adminData || loading) {
+    return <div className="min-h-screen flex items-center justify-center text-white">⏳ جاري تحميل الغرفة...</div>;
+  }
 
-  // إذا انتهت المسابقة، اعرض شاشة خاصة للأدمن بدلاً من طرده
   if (status === 'ended') {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4">
@@ -100,12 +134,6 @@ export default function AdminRoom() {
           className="px-10 py-5 rounded-2xl bg-yellow-500 text-black font-black text-2xl hover:scale-105 transition-transform shadow-lg shadow-yellow-500/30"
         >
           عرض النتائج النهائية 🏆
-        </button>
-        <button
-          onClick={() => navigate('/')}
-          className="mt-6 text-gray-400 hover:text-white"
-        >
-          العودة للرئيسية
         </button>
       </div>
     );
