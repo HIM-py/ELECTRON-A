@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
 import { ELEMENTS } from '../utils/elements';
 
@@ -20,17 +20,11 @@ export default function PeriodicTable({ selected, onChange }) {
   const { t } = useI18n();
   const [elements, setElements] = useState([]);
   const [loading, setLoading] = useState(true);
-  const containerRef = useRef(null);
 
   useEffect(() => {
     setElements(ELEMENTS);
     setLoading(false);
   }, []);
-
-  const scrollToTop = () => {
-    // التمرير لأعلى نافذة المتصفح
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
   const toggleElement = (z) => {
     if (selected.includes(z)) {
@@ -50,7 +44,6 @@ export default function PeriodicTable({ selected, onChange }) {
       const newSelected = new Set([...selected, ...catElements]);
       onChange(Array.from(newSelected));
     }
-    scrollToTop();
   };
 
   const togglePeriod = (period) => {
@@ -68,7 +61,6 @@ export default function PeriodicTable({ selected, onChange }) {
       const newSelected = new Set([...selected, ...periodElements]);
       onChange(Array.from(newSelected));
     }
-    scrollToTop();
   };
 
   if (loading) return <div className="text-center py-10 text-gray-500">Loading...</div>;
@@ -115,7 +107,7 @@ export default function PeriodicTable({ selected, onChange }) {
   ];
 
   return (
-    <div ref={containerRef} className="bg-electron-card border border-electron-border rounded-2xl p-4 md:p-6 overflow-x-auto" dir="ltr">
+    <div className="bg-electron-card border border-electron-border rounded-2xl p-4 md:p-6 overflow-x-auto" dir="ltr">
       <div className="min-w-[900px] max-w-[1200px] mx-auto">
         
         <div className="flex justify-center items-center gap-2 md:gap-4 mb-6 flex-wrap">
