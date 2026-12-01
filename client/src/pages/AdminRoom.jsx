@@ -33,26 +33,31 @@ export default function AdminRoom() {
     }
   }, [navigate]);
 
-  // 2. تحديث الطلاب وحالة الغرفة تلقائياً (Polling كل ثانيتين)
+  // 2. تحديث حالة الغرفة والطلاب
   useEffect(() => {
     if (!adminData) return;
+
+    let isMounted = true;
 
     const fetchData = async () => {
       try {
         const stuRes = await fetch(`/api/room/${adminData.roomId}/students`);
         const stuData = await stuRes.json();
-        if (stuData.ok) setStudents(stuData.students);
+        if (isMounted && stuData.ok) setStudents(stuData.students);
 
         const statRes = await fetch(`/api/room/${adminData.roomId}/status`);
         const statData = await statRes.json();
         
-        if (statData.ok) {
-          setStatus('active');
-          setCurrentQuestion(statData.currentQuestion);
-          setTimeLeft(statData.timeLeft);
-          setLiveStatus(statData.liveStatus);
-        } else if (statData.status === 'ended') {
-          setStatus('ended');
+        if (isMounted) {
+          if (statData.ok) {
+            setStatus('active');
+            setCurrentQuestion(statData.currentQuestion);
+            setTimeLeft(statData.timeLeft);
+            setLiveStatus(statData.liveStatus);
+          } else if (statData.status === 'ended') {
+            // هنا نغير الحالة فقط، ولا نقوم بأي توجيه (navigate)
+            setStatus('ended');
+          }
         }
       } catch (e) {
         console.error("خطأ في التحديث:", e);
@@ -61,7 +66,10 @@ export default function AdminRoom() {
 
     fetchData();
     const interval = setInterval(fetchData, 2000);
-    return () => clearInterval(interval);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, [adminData]);
 
   // 3. المؤقت
@@ -106,7 +114,7 @@ export default function AdminRoom() {
   }
 
   // ==========================================
-  // شاشة المشرف عند انتهاء المسابقة
+  // شاشة المشرف عند انتهاء المسابقة (لن يطرد)
   // ==========================================
   if (status === 'ended') {
     const topStudent = students.length > 0 ? [...students].sort((a, b) => b.score - a.score)[0] : null;
@@ -118,7 +126,6 @@ export default function AdminRoom() {
         </h1>
         <p className="text-gray-400 text-2xl mb-12">تم تسجيل جميع النتائج بنجاح.</p>
 
-        {/* إحصائيات سريعة */}
         {topStudent && (
           <div className="bg-electron-card border-2 border-yellow-500/50 rounded-3xl p-8 mb-12 text-center shadow-[0_0_30px_rgba(234,179,8,0.2)]">
             <p className="text-gray-400 text-lg mb-2">الفائز بالمركز الأول</p>
@@ -128,7 +135,6 @@ export default function AdminRoom() {
         )}
 
         <div className="flex flex-col gap-4 w-full max-w-sm">
-          {/* زر عرض النتائج المفصلة للمشرف */}
           <button
             type="button"
             onClick={() => navigate('/results')}
@@ -137,11 +143,10 @@ export default function AdminRoom() {
             📊 عرض النتائج المفصلة
           </button>
           
-          {/* زر العودة للرئيسية (مسح الجلسة) */}
           <button
             type="button"
             onClick={() => {
-              sessionStorage.clear(); // مسح بيانات الغرفة
+              sessionStorage.clear();
               navigate('/');
             }}
             className="w-full px-8 py-5 rounded-2xl bg-electron-border text-white font-bold text-xl hover:bg-gray-700 transition-colors"
@@ -158,7 +163,6 @@ export default function AdminRoom() {
   // ==========================================
   return (
     <div className="min-h-screen p-4 md:p-8 max-w-6xl mx-auto">
-      {/* شريط علوي */}
       <div className="flex justify-between items-center mb-8 bg-electron-card p-4 rounded-2xl border border-electron-border">
         <h1 className="text-3xl font-black text-white">
           {t('admin.roomCode')}: <span className="text-electron-accent tracking-widest">{adminData.code}</span>
@@ -183,7 +187,6 @@ export default function AdminRoom() {
         )}
       </div>
 
-      {/* شاشة الانتظار */}
       {status === 'waiting' && (
         <div className="text-center bg-electron-card border border-electron-border rounded-3xl p-12">
           <h2 className="text-3xl font-bold mb-6 text-white">
@@ -209,7 +212,6 @@ export default function AdminRoom() {
         </div>
       )}
 
-      {/* شاشة النشاط (الأسئلة) */}
       {status === 'active' && currentQuestion && (
         <div className="animate-fade-in">
           <div className="flex justify-between items-center mb-6 px-4">
