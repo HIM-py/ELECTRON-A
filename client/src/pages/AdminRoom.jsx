@@ -30,6 +30,7 @@ export default function AdminRoom() {
 
     const interval = setInterval(async () => {
       try {
+        // تحديث حالة الاختبار (موجود سابقاً)
         const res = await fetch(`/api/room/${data.roomId}/status`);
         const resData = await res.json();
         
@@ -41,10 +42,16 @@ export default function AdminRoom() {
         } else if (resData.status === 'ended') {
           setStatus('ended');
           navigate('/results');
+        } else {
+          // 🔥 إضافة جديدة: تحديث قائمة الطلاب أثناء فترة الانتظار
+          const studentsRes = await fetch(`/api/room/${data.roomId}/students`);
+          const studentsData = await studentsRes.json();
+          if (studentsData.ok) {
+             setStudents(studentsData.students);
+          }
         }
       } catch (e) {}
-    }, 3000);
-
+    }, 3000); // كل 3 ثوانٍ
     return () => clearInterval(interval);
   }, [navigate]);
 
