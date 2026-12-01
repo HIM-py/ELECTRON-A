@@ -16,7 +16,6 @@ export default function StudentQuiz() {
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [topStudents, setTopStudents] = useState([]);
   
-  // حالة لحفظ النقاط المكتسبة
   const [pointsEarned, setPointsEarned] = useState(0);
 
   useEffect(() => {
@@ -38,9 +37,7 @@ export default function StudentQuiz() {
           if (resData.showLeaderboard) {
              const stRes = await fetch(`/api/room/${data.roomId}/students`);
              const stData = await stRes.json();
-             if (stData.ok) {
-               setTopStudents([...stData.students].sort((a,b) => b.score - a.score).slice(0, 3));
-             }
+             if (stData.ok) setTopStudents([...stData.students].sort((a,b) => b.score - a.score).slice(0, 3));
           }
 
           if (resData.hasAnswered && !submitted) {
@@ -54,8 +51,11 @@ export default function StudentQuiz() {
              setPointsEarned(0);
           }
         } else if (resData.status === 'ended') {
-          // عند الانتهاء، ننتقل لصفحة النتائج
           setStatus('ended');
+          // حفظ النتائج القادمة من الخادم
+          if (resData.results) {
+             sessionStorage.setItem('finalResults', JSON.stringify(resData.results));
+          }
           navigate('/results');
         }
       } catch (e) {}
@@ -87,7 +87,7 @@ export default function StudentQuiz() {
       if (data.ok) {
         setSubmitted(true);
         setSubmitResult(data.isCorrect);
-        setPointsEarned(data.pointsEarned || 0); // حفظ النقاط المكتسبة
+        setPointsEarned(data.pointsEarned || 0);
       }
     } catch (e) { alert('خطأ في الاتصال'); }
   };
@@ -95,7 +95,6 @@ export default function StudentQuiz() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
       
-      {/* شاشة الترتيب للطالب */}
       <div className={`absolute inset-0 z-50 bg-electron-bg/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 transition-all duration-500 ease-in-out ${showLeaderboard ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}>
         <h1 className="text-5xl font-black text-electron-accent mb-8 animate-bounce">🏆 المتصدرون</h1>
         <div className="w-full max-w-md bg-electron-card border border-electron-border rounded-3xl p-6 shadow-2xl space-y-3">
@@ -113,17 +112,12 @@ export default function StudentQuiz() {
         <p className="text-gray-400 mt-8 animate-pulse text-lg">جاري تحضير السؤال التالي...</p>
       </div>
 
-      {/* باقي واجهة الطالب */}
       <div className={`w-full max-w-xl transition-opacity duration-500 ${showLeaderboard ? 'opacity-0' : 'opacity-100'}`}>
         {status === 'waiting' && (
           <div className="text-center">
             <div className="w-20 h-20 border-4 border-electron-accent border-t-transparent rounded-full animate-spin mx-auto mb-8"></div>
             <h2 className="text-3xl font-black text-white mb-2">{t('waitingRoom.title')}</h2>
             <p className="text-gray-400 text-lg">{t('waitingRoom.waitingMsg')}</p>
-            <div className="mt-8 px-6 py-3 rounded-xl bg-electron-card border border-electron-border inline-block">
-              <span className="text-gray-500 text-sm">{t('waitingRoom.yourName')}: </span>
-              <span className="font-bold text-electron-accent">{studentData.name}</span>
-            </div>
           </div>
         )}
 
@@ -141,17 +135,11 @@ export default function StudentQuiz() {
             <div className="bg-electron-card border border-electron-border rounded-3xl p-8 text-center mb-6">
               <p className="text-gray-400 mb-4">{t('quiz.questionTitle')}</p>
               <div className="text-6xl font-black text-white mb-2">{currentQuestion.symbol}</div>
-              <div className="text-xl text-electron-accent mb-2">
-                {lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}
-              </div>
-              <div className="text-sm text-gray-500">
-                {t('quiz.atomicNumber')}: {currentQuestion.z}
-              </div>
+              <div className="text-xl text-electron-accent mb-2">{lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}</div>
             </div>
 
             {!submitted ? (
               <form onSubmit={handleSubmit}>
-                <label className="block mb-2 text-sm text-gray-400">{t('quiz.answerLabel')}</label>
                 <input
                   type="text"
                   value={answer}
@@ -180,11 +168,8 @@ export default function StudentQuiz() {
                   {submitResult === true ? '✅' : submitResult === false ? '❌' : '📤'}
                 </div>
                 <p className="text-xl font-bold">
-                  {submitResult === true ? t('quiz.submittedCorrect') : 
-                   submitResult === false ? t('quiz.submittedWrong') : 
-                   t('quiz.submitted')}
+                  {submitResult === true ? t('quiz.submittedCorrect') : submitResult === false ? t('quiz.submittedWrong') : t('quiz.submitted')}
                 </p>
-                {/* عرض النقاط هنا */}
                 {submitResult === true && (
                    <p className="text-2xl font-black text-green-500 mt-2">+{pointsEarned} نقطة</p>
                 )}
