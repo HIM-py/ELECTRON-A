@@ -4,76 +4,138 @@ import { useI18n } from '../i18n.jsx';
 import PeriodicTable from '../components/PeriodicTable';
 import { ELEMENTS, getDistribution } from '../utils/elements';
 
-// قاعدة بيانات شاملة لحالة واستخدامات العناصر (تغطي 118 عنصراً)
-const ELEMENT_DATA = {
-  // العناصر الغازية
-  H: { state: 'gas', ar: 'يستخدم في صناعة الأمونيا وتكرير النفط وكوقود للصواريخ.', en: 'Used in ammonia production, oil refining, and rocket fuel.' },
-  He: { state: 'gas', ar: 'يستخدم في البالونات وتبريد المغانط فائقة التوصيل.', en: 'Used in balloons and cooling superconducting magnets.' },
-  N: { state: 'gas', ar: 'يشكل 78% من الغلاف الجوي، ويستخدم في صناعة الأسمدة والأطعمة المجمدة.', en: 'Makes up 78% of the atmosphere, used in fertilizers and frozen foods.' },
-  O: { state: 'gas', ar: 'ضروري للتنفس والاحتراق، ويستخدم في المستشفيات والصناعة.', en: 'Essential for breathing and combustion, used in hospitals and industry.' },
-  F: { state: 'gas', ar: 'يستخدم في معجون الأسنان (الفلورايد) ومركبات التفلون.', en: 'Used in toothpaste (fluoride) and Teflon compounds.' },
-  Ne: { state: 'gas', ar: 'يستخدم في لافتات الإضاءة الملونة (Neon signs).', en: 'Used in colorful neon signs.' },
-  Cl: { state: 'gas', ar: 'يستخدم في تعقيم المياه وحمامات السباحة.', en: 'Used in water purification and swimming pools.' },
-  Ar: { state: 'gas', ar: 'يستخدم كغاز خامل في اللحام والمصابيح.', en: 'Used as an inert gas in welding and light bulbs.' },
-  Kr: { state: 'gas', ar: 'يستخدم في مصابيح الفلاش وبعض أنواع الليزر.', en: 'Used in flash lamps and some lasers.' },
-  Xe: { state: 'gas', ar: 'يستخدم في مصابيح السيارات (زينون) والتخدير.', en: 'Used in car headlights (xenon) and anesthesia.' },
-  Rn: { state: 'gas', ar: 'غاز مشع طبيعي، يستخدم في العلاج الإشعاعي.', en: 'Natural radioactive gas, used in radiation therapy.' },
-  Og: { state: 'solid', ar: 'عنصر مصنع، يُتوقع أن يكون صلباً في درجة حرارة الغرفة.', en: 'Synthetic element, predicted to be solid at room temperature.' },
-
-  // العناصر السائلة
-  Br: { state: 'liquid', ar: 'يستخدم في المبيدات الحشرية والصبغات.', en: 'Used in pesticides and dyes.' },
-  Hg: { state: 'liquid', ar: 'يستخدم في الترمومترات (سابقاً) ومصابيح الفلورسنت.', en: 'Used in thermometers (historically) and fluorescent lamps.' },
-
-  // العناصر الصلبة الشهيرة
-  Li: { state: 'solid', ar: 'يستخدم في بطاريات الليثيوم أيون وعلاج الاضطراب ثنائي القطب.', en: 'Used in lithium-ion batteries and bipolar disorder treatment.' },
-  C: { state: 'solid', ar: 'أساس الحياة، ويستخدم في الفولاذ والماس والأقلام الرصاص.', en: 'Basis of life, used in steel, diamonds, and pencils.' },
-  Na: { state: 'solid', ar: 'يستخدم في ملح الطعام (كلوريد الصوديوم) ومصابيح الشوارع.', en: 'Used in table salt (sodium chloride) and street lamps.' },
-  Mg: { state: 'solid', ar: 'يستخدم في السبائك الخفيفة والألعاب النارية.', en: 'Used in lightweight alloys and fireworks.' },
-  Al: { state: 'solid', ar: 'يستخدم في الطائرات وعلب المشروبات ورقائق الألمنيوم.', en: 'Used in aircraft, beverage cans, and aluminum foil.' },
-  Si: { state: 'solid', ar: 'أساس صناعة أشباه الموصلات والرقائق الإلكترونية والزجاج.', en: 'Foundation of semiconductors, microchips, and glass.' },
-  P: { state: 'solid', ar: 'يستخدم في الأسمدة وأعواد الثقاب.', en: 'Used in fertilizers and matchsticks.' },
-  S: { state: 'solid', ar: 'يستخدم في حمض الكبريتيك والمطاط.', en: 'Used in sulfuric acid and rubber.' },
-  K: { state: 'solid', ar: 'ضروري للوظائف العصبية، ويستخدم في الأسمدة.', en: 'Essential for nerve function, used in fertilizers.' },
-  Ca: { state: 'solid', ar: 'ضروري للعظام والأسنان، ويستخدم في الأسمنت.', en: 'Essential for bones and teeth, used in cement.' },
-  Fe: { state: 'solid', ar: 'أكثر المعادن استخداماً، في البناء والسيارات والصلب.', en: 'Most used metal, in construction, cars, and steel.' },
-  Cu: { state: 'solid', ar: 'يستخدم في الأسلاك الكهربائية والأنابيب.', en: 'Used in electrical wiring and plumbing.' },
-  Zn: { state: 'solid', ar: 'يستخدم في طلاء الحديد (الجلفنة) والبطاريات.', en: 'Used in galvanizing iron and batteries.' },
-  Ag: { state: 'solid', ar: 'يستخدم في المجوهرات والمرايا والإلكترونيات.', en: 'Used in jewelry, mirrors, and electronics.' },
-  Au: { state: 'solid', ar: 'يستخدم في المجوهرات، الإلكترونيات، والاستثمار.', en: 'Used in jewelry, electronics, and investment.' },
-  Pb: { state: 'solid', ar: 'يستخدم في بطاريات السيارات والحماية من الإشعاع.', en: 'Used in car batteries and radiation shielding.' },
-  U: { state: 'solid', ar: 'يستخدم كوقود في المفاعلات النووية.', en: 'Used as fuel in nuclear reactors.' },
-
-  // العناصر المصنعة (تأكيد الحالة الصلبة)
-  Tc: { state: 'solid', ar: 'عنصر مصنع، يستخدم في التصوير الطبي الإشعاعي.', en: 'Synthetic element, used in medical imaging.' },
-  Pm: { state: 'solid', ar: 'عنصر مصنع، يستخدم في الطلاء المضيء.', en: 'Synthetic element, used in luminous paint.' },
-  At: { state: 'solid', ar: 'عنصر مصنع (شبه فلز)، حالته صلبة.', en: 'Synthetic element (metalloid), solid state.' },
-  Fr: { state: 'solid', ar: 'عنصر مصنع، حالته صلبة (يُفترض).', en: 'Synthetic element, solid state (assumed).' },
-  Ts: { state: 'solid', ar: 'عنصر مصنع، حالته صلبة.', en: 'Synthetic element, solid state.' },
-  Fl: { state: 'solid', ar: 'عنصر مصنع، حالته صلبة.', en: 'Synthetic element, solid state.' },
+// قاموس الحقائق الممتعة (Fun Facts) لجميع العناصر
+const FUN_FACTS = {
+  H: { ar: 'أخف غاز في الكون ويشكل 75% من الكتلة المرئية!', en: 'The lightest gas in the universe, making up 75% of visible mass!' },
+  He: { ar: 'لا يتجمد أبداً في الظروف العادية، ويستخدم في البالونات!', en: 'Never freezes under normal conditions, used in balloons!' },
+  Li: { ar: 'أخف الفلزات، ويطفو على الماء!', en: 'The lightest metal, it floats on water!' },
+  Be: { ar: 'سام جداً ولكنه شفاف لأشعة إكس، لذا يستخدم في نوافذ أجهزة الأشعة!', en: 'Highly toxic but transparent to X-rays, used in X-ray windows!' },
+  B: { ar: 'يستخدم في صناعة الزجاج المقاوم للحرارة (البايركس).', en: 'Used to make heat-resistant glass (Pyrex).' },
+  C: { ar: 'الماس والجرافيت كلاهما من الكربون!', en: 'Both diamonds and graphite are made of carbon!' },
+  N: { ar: 'يشكل 78% من الغلاف الجوي، ولكنه سائل عند -196 درجة!', en: 'Makes up 78% of the atmosphere, but is liquid at -196°C!' },
+  O: { ar: 'يشكل 21% من الهواء، وسائل الأكسجين أزرق فاتح!', en: 'Makes up 21% of air, and liquid oxygen is light blue!' },
+  F: { ar: 'أكثر العناصر تفاعلاً، ويتحد مع كل شيء تقريباً!', en: 'The most reactive element, it reacts with almost everything!' },
+  Ne: { ar: 'يضيء بلون أحمر برتقالي مميز في لافتات النيون.', en: 'Glows a distinctive red-orange in neon signs.' },
+  Na: { ar: 'ينفجر عند وضعه في الماء، ولكنه ضروري لحياتك (ملح الطعام)!', en: 'Explodes in water, but is essential for life (table salt)!' },
+  Mg: { ar: 'يحترق بضوء أبيض ساطع جداً، ويستخدم في الألعاب النارية.', en: 'Burns with a brilliant white light, used in fireworks.' },
+  Al: { ar: 'أكثر الفلزات وفرة في القشرة الأرضية، ولكنه كان أغلى من الذهب قديماً!', en: 'Most abundant metal in Earth\'s crust, but was once more expensive than gold!' },
+  Si: { ar: 'أساس الرقائق الإلكترونية والزجاج والرمل!', en: 'The foundation of microchips, glass, and sand!' },
+  P: { ar: 'يشتعل تلقائياً في الهواء (الفوسفور الأبيض)!', en: 'Ignites spontaneously in air (white phosphorus)!' },
+  S: { ar: 'له رائحة كريهة (مثل البيض الفاسد)، ويستخدم في المطاط.', en: 'Has a foul smell (like rotten eggs), used in rubber.' },
+  Cl: { ar: 'غاز سام ولكنه يستخدم لتعقيم مياه الشرب!', en: 'Toxic gas but used to purify drinking water!' },
+  Ar: { ar: 'ثالث أكثر الغازات وفرة في الغلاف الجوي، وخامل جداً.', en: 'Third most abundant gas in the atmosphere, very inert.' },
+  K: { ar: 'ضروري لعضلاتك، ويشتعل عند ملامسته للماء.', en: 'Essential for your muscles, catches fire when touching water.' },
+  Ca: { ar: 'ضروري لعظامك وأسنانك، ويوجد في الطباشير.', en: 'Essential for your bones and teeth, found in chalk.' },
+  Sc: { ar: 'يستخدم في صناعة الدراجات الهوائية عالية الجودة.', en: 'Used in high-quality bicycle frames.' },
+  Ti: { ar: 'قوي كالفولاذ ولكنه أخف، ويستخدم في الطائرات والأطراف الصناعية.', en: 'Strong as steel but lighter, used in aircraft and prosthetics.' },
+  V: { ar: 'يستخدم في السبائك القوية جداً وفي البطاريات.', en: 'Used in very strong alloys and batteries.' },
+  Cr: { ar: 'يعطي الصدأ لونه اللامع (طلاء الكروم).', en: 'Gives chrome its shiny finish (chrome plating).' },
+  Mn: { ar: 'ضروري لصناعة الفولاذ المقاوم للصدأ.', en: 'Essential for making stainless steel.' },
+  Fe: { ar: 'أكثر المعادن استخداماً، ويشكل قلب الأرض!', en: 'Most used metal, forms Earth\'s core!' },
+  Co: { ar: 'يعطي الزجاج لوناً أزرق جميلاً، ويستخدم في البطاريات.', en: 'Gives glass a beautiful blue color, used in batteries.' },
+  Ni: { ar: 'يستخدم في العملات المعدنية والفولاذ المقاوم للصدأ.', en: 'Used in coins and stainless steel.' },
+  Cu: { ar: 'موصل ممتاز للكهرباء، ويتحول لونه للأخضر مع الزمن (الصدأ)!', en: 'Excellent conductor of electricity, turns green over time (patina)!' },
+  Zn: { ar: 'يحمي الحديد من الصدأ (الجلفنة).', en: 'Protects iron from rust (galvanization).' },
+  Ga: { ar: 'ينصهر في يدك! (درجة انصهاره 29 درجة).', en: 'Melts in your hand! (melting point 29°C).' },
+  Ge: { ar: 'يستخدم في الألياف الضوئية والكاميرات.', en: 'Used in fiber optics and cameras.' },
+  As: { ar: 'سام تاريخياً (سم الفئران)، ولكنه يستخدم في أشباه الموصلات.', en: 'Historically toxic (rat poison), but used in semiconductors.' },
+  Se: { ar: 'ضروري لصحة الشعر، ويعطي الزجاج لوناً أحمر.', en: 'Essential for hair health, gives glass a red color.' },
+  Br: { ar: 'أحد العنصرين السائلين فقط في درجة حرارة الغرفة (بني محمر).', en: 'One of only two liquid elements at room temp (reddish-brown).' },
+  Kr: { ar: 'يستخدم في مصابيح الفلاش القديمة.', en: 'Used in old flash lamps.' },
+  Rb: { ar: 'يستخدم في الساعات الذرية الدقيقة جداً.', en: 'Used in highly accurate atomic clocks.' },
+  Sr: { ar: 'يعطي الألعاب النارية اللون الأحمر!', en: 'Gives fireworks their red color!' },
+  Y: { ar: 'يستخدم في شاشات التلفزيون القديمة (CRT).', en: 'Used in old TV screens (CRT).' },
+  Zr: { ar: 'يستخدم في المفاعلات النووية، ويشبه الماس عند قصه.', en: 'Used in nuclear reactors, looks like diamond when cut.' },
+  Nb: { ar: 'يستخدم في المغانط فائقة التوصيل.', en: 'Used in superconducting magnets.' },
+  Mo: { ar: 'يتمتع بأعلى نقطة انصهار بين العناصر الشائعة.', en: 'Has one of the highest melting points among common elements.' },
+  Tc: { ar: 'أول عنصر مصنع، ويستخدم في التصوير الطبي.', en: 'First synthetic element, used in medical imaging.' },
+  Ru: { ar: 'يستخدم في الإلكترونيات والمجوهرات الرخيصة.', en: 'Used in electronics and inexpensive jewelry.' },
+  Rh: { ar: 'أغلى من الذهب والبلاتين، ويستخدم في المحولات الحفازة.', en: 'More expensive than gold and platinum, used in catalytic converters.' },
+  Pd: { ar: 'يمتص الهيدروجين بكميات كبيرة، ويستخدم في المحولات.', en: 'Absorbs large amounts of hydrogen, used in converters.' },
+  Ag: { ar: 'أفضل موصل للكهرباء، وله خصائص مضادة للبكتيريا!', en: 'Best conductor of electricity, has antibacterial properties!' },
+  Cd: { ar: 'سام، ويستخدم في بطاريات النيكل-كادميوم.', en: 'Toxic, used in nickel-cadmium batteries.' },
+  In: { ar: 'يصرخ عند ثنيه! (يُصدر صوتاً عند الانحناء).', en: 'Screams when bent! (emits a sound when bent).' },
+  Sn: { ar: 'يستخدم في طلاء العلب المعدنية (الصفيح).', en: 'Used to coat tin cans.' },
+  Sb: { ar: 'يستخدم في مثبطات اللهب.', en: 'Used in flame retardants.' },
+  Te: { ar: 'نادر جداً، ويستخدم في الألواح الشمسية.', en: 'Very rare, used in solar panels.' },
+  I: { ar: 'ضروري للغدة الدرقية، ويتسامى (يتحول لغاز) عند تسخينه.', en: 'Essential for the thyroid, sublimates (turns to gas) when heated.' },
+  Xe: { ar: 'يستخدم في مصابيح السيارات القوية (الزينون).', en: 'Used in powerful car headlights (xenon).' },
+  Cs: { ar: 'أكثر الفلزات تفاعلاً، ويستخدم في الساعات الذرية.', en: 'Most reactive metal, used in atomic clocks.' },
+  Ba: { ar: 'يستخدم في تصوير الجهاز الهضمي بالأشعة.', en: 'Used in X-ray imaging of the digestive system.' },
+  La: { ar: 'يستخدم في عدسات الكاميرات وزجاج النظارات.', en: 'Used in camera lenses and eyeglass glass.' },
+  Ce: { ar: 'يستخدم في تلميع الزجاج وفي أحجار القداحة!', en: 'Used in glass polishing and lighter flints!' },
+  Pr: { ar: 'يعطي الزجاج لوناً أخضر.', en: 'Gives glass a green color.' },
+  Nd: { ar: 'يستخدم في مغانط قوية جداً (السماعات).', en: 'Used in very strong magnets (headphones).' },
+  Pm: { ar: 'مشع، ويستخدم في الطلاء المضيء.', en: 'Radioactive, used in luminous paint.' },
+  Sm: { ar: 'يستخدم في مغانط السماعات الداخلية.', en: 'Used in magnets for earphones.' },
+  Eu: { ar: 'يعطي شاشات التلفزيون اللون الأحمر.', en: 'Gives TV screens their red color.' },
+  Gd: { ar: 'يستخدم في التصوير بالرنين المغناطيسي (MRI).', en: 'Used in MRI scans.' },
+  Tb: { ar: 'يستخدم في المصابيح الموفرة للطاقة.', en: 'Used in energy-saving lamps.' },
+  Dy: { ar: 'يستخدم في مغانط السيارات الكهربائية.', en: 'Used in electric car magnets.' },
+  Ho: { ar: 'له أقوى خصائص مغناطيسية بين العناصر.', en: 'Has the strongest magnetic properties of any element.' },
+  Er: { ar: 'يستخدم في الألياف الضوئية للإنترنت!', en: 'Used in fiber optic cables for the internet!' },
+  Tm: { ar: 'أندر العناصر في القشرة الأرضية.', en: 'Rarest element in Earth\'s crust.' },
+  Yb: { ar: 'يستخدم في الساعات الذرية.', en: 'Used in atomic clocks.' },
+  Lu: { ar: 'يستخدم في التصوير المقطعي (PET).', en: 'Used in PET scans.' },
+  Hf: { ar: 'يستخدم في المفاعلات النووية.', en: 'Used in nuclear reactors.' },
+  Ta: { ar: 'يستخدم في مكثفات الهواتف الذكية.', en: 'Used in smartphone capacitors.' },
+  W: { ar: 'أعلى نقطة انصهار بين جميع الفلزات (3422 درجة)!', en: 'Highest melting point of all metals (3422°C)!' },
+  Re: { ar: 'نادر جداً، ويستخدم في محركات الطائرات.', en: 'Very rare, used in jet engines.' },
+  Os: { ar: 'أكثف عنصر طبيعي، ويستخدم في أقلام الحبر.', en: 'Densest natural element, used in fountain pen nibs.' },
+  Ir: { ar: 'مقاوم للتآكل، ويوجد في النيازك!', en: 'Corrosion-resistant, found in meteorites!' },
+  Pt: { ar: 'يستخدم في المجوهرات والمحولات الحفازة.', en: 'Used in jewelry and catalytic converters.' },
+  Au: { ar: 'لا يصدأ أبداً، ويستخدم في الإلكترونيات والمجوهرات.', en: 'Never rusts, used in electronics and jewelry.' },
+  Hg: { ar: 'الفلز الوحيد السائل في درجة حرارة الغرفة!', en: 'The ONLY metal that is liquid at room temperature!' },
+  Tl: { ar: 'سام جداً، وكان يستخدم في السموم قديماً.', en: 'Highly toxic, historically used in poisons.' },
+  Pb: { ar: 'ثقيل وسام، ويحمي من الإشعاع.', en: 'Heavy and toxic, shields against radiation.' },
+  Bi: { ar: 'يشكل بلورات ملونة جميلة، ويستخدم في الأدوية.', en: 'Forms beautiful colorful crystals, used in medicine.' },
+  Po: { ar: 'مشع جداً، واكتشفته ماري كوري.', en: 'Highly radioactive, discovered by Marie Curie.' },
+  At: { ar: 'أندر عنصر طبيعي في القشرة الأرضية، ومصنع.', en: 'Rarest naturally occurring element, synthetic.' },
+  Rn: { ar: 'غاز مشع خطير يتراكم في الأقبية.', en: 'Dangerous radioactive gas that accumulates in basements.' },
+  Fr: { ar: 'أكثر الفلزات تفاعلاً وإشعاعاً، ومصنع.', en: 'Most reactive and radioactive metal, synthetic.' },
+  Ra: { ar: 'يضيء في الظلام، واكتشفته ماري كوري.', en: 'Glows in the dark, discovered by Marie Curie.' },
+  Ac: { ar: 'يضيء في الظلام، ومصنع.', en: 'Glows in the dark, synthetic.' },
+  Th: { ar: 'يستخدم كوقود نووي محتمل.', en: 'Used as a potential nuclear fuel.' },
+  Pa: { ar: 'مشع ونادر جداً.', en: 'Radioactive and very rare.' },
+  U: { ar: 'وقود المفاعلات النووية، ومشع جداً.', en: 'Nuclear reactor fuel, highly radioactive.' },
+  Np: { ar: 'أول عنصر مصنع بعد اليورانيوم.', en: 'First synthetic element after uranium.' },
+  Pu: { ar: 'يستخدم في الأسلحة النووية والمفاعلات، ومصنع.', en: 'Used in nuclear weapons and reactors, synthetic.' },
+  Am: { ar: 'يستخدم في كاشفات الدخان! (المنزلية).', en: 'Used in smoke detectors! (household).' },
+  Cm: { ar: 'مصنع، ويستخدم في مولدات الطاقة.', en: 'Synthetic, used in power generators.' },
+  Bk: { ar: 'مصنع، وسمي على اسم مدينة بيركلي.', en: 'Synthetic, named after Berkeley, California.' },
+  Cf: { ar: 'مصنع، ويستخدم في العلاج الإشعاعي.', en: 'Synthetic, used in radiation therapy.' },
+  Es: { ar: 'مصنع، واكتشف في تجارب القنبلة الهيدروجينية.', en: 'Synthetic, discovered in hydrogen bomb tests.' },
+  Fm: { ar: 'مصنع، وسمي على اسم إنريكو فيرمي.', en: 'Synthetic, named after Enrico Fermi.' },
+  Md: { ar: 'مصنع، وسمي على اسم مندليف.', en: 'Synthetic, named after Mendeleev.' },
+  No: { ar: 'مصنع، وسمي على اسم نوبل.', en: 'Synthetic, named after Nobel.' },
+  Lr: { ar: 'مصنع، وسمي على اسم لورنس.', en: 'Synthetic, named after Lawrence.' },
+  Rf: { ar: 'مصنع، وسمي على اسم رذرفورد.', en: 'Synthetic, named after Rutherford.' },
+  Db: { ar: 'مصنع، وسمي على اسم دوبنا.', en: 'Synthetic, named after Dubna.' },
+  Sg: { ar: 'مصنع، وسمي على اسم سيبورغ.', en: 'Synthetic, named after Seaborg.' },
+  Bh: { ar: 'مصنع، وسمي على اسم بور.', en: 'Synthetic, named after Bohr.' },
+  Hs: { ar: 'مصنع، وسمي على اسم هيسي.', en: 'Synthetic, named after Hesse.' },
+  Mt: { ar: 'مصنع، وسمي على اسم ميتنر.', en: 'Synthetic, named after Meitner.' },
+  Ds: { ar: 'مصنع، وسمي على اسم دارمشتات.', en: 'Synthetic, named after Darmstadt.' },
+  Rg: { ar: 'مصنع، وسمي على اسم رونتجن.', en: 'Synthetic, named after Roentgen.' },
+  Cn: { ar: 'مصنع، وسمي على اسم كوبرنيكوس.', en: 'Synthetic, named after Copernicus.' },
+  Nh: { ar: 'مصنع، وسمي على اسم اليابان (نيهون).', en: 'Synthetic, named after Japan (Nihon).' },
+  Fl: { ar: 'مصنع، وسمي على اسم مختبر فليروف.', en: 'Synthetic, named after Flerov Laboratory.' },
+  Mc: { ar: 'مصنع، وسمي على اسم موسكو.', en: 'Synthetic, named after Moscow.' },
+  Lv: { ar: 'مصنع، وسمي على اسم مختبر ليفرمور.', en: 'Synthetic, named after Livermore Laboratory.' },
+  Ts: { ar: 'مصنع، وسمي على اسم تينيسي.', en: 'Synthetic, named after Tennessee.' },
+  Og: { ar: 'أثقل عنصر تم اكتشافه، ومصنع.', en: 'Heaviest discovered element, synthetic.' },
 };
 
-// دالة لجلب المعلومات (أو معلومات افتراضية للعناصر غير المذكورة)
 const getElementInfo = (el, lang) => {
-  const data = ELEMENT_DATA[el.symbol];
+  const fact = FUN_FACTS[el.symbol];
   
-  if (!data) {
-    // إذا لم يكن العنصر في القائمة، نعرض حالته فقط (صلب كافتراضي)
+  if (!fact) {
     return lang === 'ar' 
-      ? 'عنصر صلب. لا توجد معلومات استخدام شائعة مسجلة.' 
-      : 'Solid element. No common usage information recorded.';
+      ? 'معلومة إضافية غير متوفرة حالياً.' 
+      : 'Additional info not available yet.';
   }
 
-  const stateAr = data.state === 'gas' ? 'غاز' : data.state === 'liquid' ? 'سائل' : 'صلب';
-  const stateEn = data.state === 'gas' ? 'Gas' : data.state === 'liquid' ? 'Liquid' : 'Solid';
-
-  if (lang === 'ar') {
-    // إضافة كلمة "مصنع" للعناصر التي لا توجد في الطبيعة (يمكنك تخصيصها حسب الحاجة)
-    const isSynthetic = ['Tc', 'Pm', 'At', 'Fr', 'Ts', 'Fl', 'Og'].includes(el.symbol);
-    const syntheticNote = isSynthetic ? ' (عنصر مصنع)' : '';
-    return `الحالة: ${stateAr}${syntheticNote}. ${data.ar}`;
-  } else {
-    return `State: ${stateEn}. ${data.en}`;
-  }
+  return lang === 'ar' ? fact.ar : fact.en;
 };
 
 export default function PeriodicTablePage() {
@@ -146,7 +208,7 @@ export default function PeriodicTablePage() {
                 onClick={() => setShowInfo(!showInfo)}
                 className="bg-blue-500/20 text-blue-400 py-2 px-4 rounded-lg font-bold hover:bg-blue-500/30 transition-colors mb-4"
               >
-                💡 {lang === 'ar' ? 'معلومات عن العنصر' : 'Element Info'}
+                💡 {lang === 'ar' ? 'هل تعلم؟' : 'Did you know?'}
               </button>
 
               {showInfo && (
