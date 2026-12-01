@@ -39,12 +39,10 @@ export default function AdminRoom() {
 
     const fetchData = async () => {
       try {
-        // جلب الطلاب
         const stuRes = await fetch(`/api/room/${adminData.roomId}/students`);
         const stuData = await stuRes.json();
         if (stuData.ok) setStudents(stuData.students);
 
-        // جلب حالة الغرفة
         const statRes = await fetch(`/api/room/${adminData.roomId}/status`);
         const statData = await statRes.json();
         
@@ -61,13 +59,12 @@ export default function AdminRoom() {
       }
     };
 
-    fetchData(); // جلب أولي
-    const interval = setInterval(fetchData, 2000); // تحديث كل ثانيتين
-
+    fetchData();
+    const interval = setInterval(fetchData, 2000);
     return () => clearInterval(interval);
   }, [adminData]);
 
-  // 3. المؤقت المحلي (للعرض فقط لتقليل الضغط على السيرفر)
+  // 3. المؤقت
   useEffect(() => {
     let timer;
     if (status === 'active' && timeLeft > 0) {
@@ -76,7 +73,7 @@ export default function AdminRoom() {
     return () => clearInterval(timer);
   }, [status, timeLeft]);
 
-  // 4. أزرار التحكم (تم إضافة type="button" لضمان سرعة الاستجابة)
+  // 4. أزرار التحكم
   const handleStart = async () => {
     try {
       await fetch(`/api/room/${adminData.roomId}/start`, {
@@ -108,30 +105,57 @@ export default function AdminRoom() {
     return <div className="min-h-screen flex items-center justify-center text-white">⏳ جاري تحميل الغرفة...</div>;
   }
 
-  // شاشة انتهاء المسابقة
+  // ==========================================
+  // شاشة المشرف عند انتهاء المسابقة
+  // ==========================================
   if (status === 'ended') {
+    const topStudent = students.length > 0 ? [...students].sort((a, b) => b.score - a.score)[0] : null;
+
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4">
-        <h1 className="text-5xl font-black text-electron-accent mb-6">🏆 انتهت المسابقة!</h1>
-        <p className="text-gray-400 text-xl mb-12">تم تسجيل جميع النتائج بنجاح.</p>
-        <button
-          type="button"
-          onClick={() => navigate('/results')}
-          className="px-10 py-5 rounded-2xl bg-yellow-500 text-black font-black text-2xl hover:scale-105 transition-transform shadow-lg shadow-yellow-500/30"
-        >
-          عرض النتائج النهائية 🏆
-        </button>
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="mt-6 text-gray-400 hover:text-white"
-        >
-          العودة للرئيسية
-        </button>
+        <h1 className="text-6xl font-black text-yellow-500 mb-6 drop-shadow-lg">
+          🏆 انتهت المسابقة!
+        </h1>
+        <p className="text-gray-400 text-2xl mb-12">تم تسجيل جميع النتائج بنجاح.</p>
+
+        {/* إحصائيات سريعة */}
+        {topStudent && (
+          <div className="bg-electron-card border-2 border-yellow-500/50 rounded-3xl p-8 mb-12 text-center shadow-[0_0_30px_rgba(234,179,8,0.2)]">
+            <p className="text-gray-400 text-lg mb-2">الفائز بالمركز الأول</p>
+            <p className="text-4xl font-black text-yellow-400 mb-2">{topStudent.name}</p>
+            <p className="text-2xl font-mono text-white font-bold">{topStudent.score} نقطة</p>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-4 w-full max-w-sm">
+          {/* زر عرض النتائج المفصلة للمشرف */}
+          <button
+            type="button"
+            onClick={() => navigate('/results')}
+            className="w-full px-8 py-5 rounded-2xl bg-yellow-500 text-black font-black text-xl hover:scale-105 transition-transform shadow-lg shadow-yellow-500/30"
+          >
+            📊 عرض النتائج المفصلة
+          </button>
+          
+          {/* زر العودة للرئيسية (مسح الجلسة) */}
+          <button
+            type="button"
+            onClick={() => {
+              sessionStorage.clear(); // مسح بيانات الغرفة
+              navigate('/');
+            }}
+            className="w-full px-8 py-5 rounded-2xl bg-electron-border text-white font-bold text-xl hover:bg-gray-700 transition-colors"
+          >
+            🏠 العودة للرئيسية
+          </button>
+        </div>
       </div>
     );
   }
 
+  // ==========================================
+  // شاشة المشرف أثناء المسابقة
+  // ==========================================
   return (
     <div className="min-h-screen p-4 md:p-8 max-w-6xl mx-auto">
       {/* شريط علوي */}
@@ -197,7 +221,6 @@ export default function AdminRoom() {
              </div>
           </div>
           
-          {/* بطاقة السؤال */}
           <div className="bg-electron-card border-2 border-electron-border rounded-3xl p-10 text-center mb-8 relative shadow-2xl">
             <div className="absolute top-4 right-4 bg-green-500/20 text-green-400 px-4 py-2 rounded-lg font-mono border border-green-500/30 font-bold">
               {t('admin.correctAnswer')}: {currentQuestion.answer}
@@ -209,7 +232,6 @@ export default function AdminRoom() {
             </div>
           </div>
 
-          {/* لوحة التحديث المباشر للطلاب */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-electron-card border border-electron-border rounded-2xl p-6">
               <h3 className="text-xl font-bold text-gray-400 mb-4">⏳ {t('admin.waiting')} ({liveStatus.waiting.length})</h3>
