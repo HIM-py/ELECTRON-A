@@ -11,6 +11,8 @@ export default function AdminRoom() {
   const [currentQuestion, setCurrentQuestion] = useState(null);
   const [timeLeft, setTimeLeft] = useState(45);
   const [liveStatus, setLiveStatus] = useState({ waiting: [], correct: [], wrong: [] });
+  const [showLeaderboard, setShowLeaderboard] = useState(false); // حالة إظهار المتصدرين
+  const [topStudents, setTopStudents] = useState([]); // أفضل 3 طلاب
   const [loading, setLoading] = useState(true);
 
   // 1. قراءة البيانات عند التحميل
@@ -33,7 +35,7 @@ export default function AdminRoom() {
     }
   }, [navigate]);
 
-  // 2. تحديث حالة الغرفة والطلاب
+  // 2. تحديث الطلاب وحالة الغرفة
   useEffect(() => {
     if (!adminData) return;
 
@@ -43,7 +45,12 @@ export default function AdminRoom() {
       try {
         const stuRes = await fetch(`/api/room/${adminData.roomId}/students`);
         const stuData = await stuRes.json();
-        if (isMounted && stuData.ok) setStudents(stuData.students);
+        if (isMounted && stuData.ok) {
+          setStudents(stuData.students);
+          // ترتيب الطلاب للحصول على أعلى 3
+          const sorted = [...stuData.students].sort((a, b) => b.score - a.score).slice(0, 3);
+          setTopStudents(sorted);
+        }
 
         const statRes = await fetch(`/api/room/${adminData.roomId}/status`);
         const statData = await statRes.json();
@@ -54,8 +61,8 @@ export default function AdminRoom() {
             setCurrentQuestion(statData.currentQuestion);
             setTimeLeft(statData.timeLeft);
             setLiveStatus(statData.liveStatus);
+            setShowLeaderboard(statData.showLeaderboard || false);
           } else if (statData.status === 'ended') {
-            // هنا نغير الحالة فقط، ولا نقوم بأي توجيه (navigate)
             setStatus('ended');
           }
         }
@@ -81,7 +88,7 @@ export default function AdminRoom() {
     return () => clearInterval(timer);
   }, [status, timeLeft]);
 
-  // 4. أزرار التحكم
+  // أزرار التحكم
   const handleStart = async () => {
     try {
       await fetch(`/api/room/${adminData.roomId}/start`, {
@@ -114,16 +121,14 @@ export default function AdminRoom() {
   }
 
   // ==========================================
-  // شاشة المشرف عند انتهاء المسابقة (لن يطرد)
+  // شاشة المشرف عند انتهاء المسابقة
   // ==========================================
   if (status === 'ended') {
     const topStudent = students.length > 0 ? [...students].sort((a, b) => b.score - a.score)[0] : null;
 
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4">
-        <h1 className="text-6xl font-black text-yellow-500 mb-6 drop-shadow-lg">
-          🏆 انتهت المسابقة!
-        </h1>
+        <h1 className="text-6xl font-black text-yellow-500 mb-6 drop-shadow-lg">🏆 انتهت المسابقة!</h1>
         <p className="text-gray-400 text-2xl mb-12">تم تسجيل جميع النتائج بنجاح.</p>
 
         {topStudent && (
@@ -159,39 +164,51 @@ export default function AdminRoom() {
   }
 
   // ==========================================
-  // شاشة المشرف أثناء المسابقة
+  // شاشة المشرف أثناء المسابقة (مع المتصدرين)
   // ==========================================
   return (
-    <div className="min-h-screen p-4 md:p-8 max-w-6xl mx-auto">
+    <div className="min-h-screen p-4 md:p-8 max-w-6xl mx-auto relative overflow-hidden">
+      
+      {/* شاشة المتصدرين (تظهر للمشرف عند التخطي أو انتهاء الوقت) */}
+      {showLeaderboard && status === 'active' && (
+        <div className="absolute inset-0 z-50 bg-electron-bg/95 backdrop-blur-md flex flex-col items-center justify-center p-4 rounded-3xl">
+          <h1 className="text-6xl font-black text-electron-accent mb-8 animate-bounce">🏆 المتصدرون</h1>
+          <div className="w-full max-w-md bg-electron-card border border-electron-border rounded-3xl p-6 shadow-2xl space-y-3">
+            {topStudents.length === 0 && <p className="text-center text-gray-400">لا يوجد لاعبون</p>}
+            {topStudents.map((s, idx) => (
+              <div key={s.id} className={`flex justify-between items-center p-4 rounded-xl transition-all ${
+                idx === 0 ? 'bg-yellow-500/20 border border-yellow-500 scale-105 shadow-lg' : 
+                idx === 1 ? 'bg-gray-400/20 border border-gray-400' : 
+                'bg-orange-500/20 border border-orange-500'
+              }`}>
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl font-black text-gray-400">#{idx + 1}</span>
+                  <span className="text-lg font-bold">{s.name}</span>
+                </div>
+                <span className="text-xl font-black text-electron-accent">{s.score}</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-gray-400 mt-8 animate-pulse text-lg">جاري تحضير السؤال التالي...</p>
+        </div>
+      )}
+
+      {/* شريط علوي */}
       <div className="flex justify-between items-center mb-8 bg-electron-card p-4 rounded-2xl border border-electron-border">
         <h1 className="text-3xl font-black text-white">
           {t('admin.roomCode')}: <span className="text-electron-accent tracking-widest">{adminData.code}</span>
         </h1>
         {status === 'active' && (
           <div className="flex gap-3">
-            <button 
-              type="button"
-              onClick={handleNext} 
-              className="px-6 py-3 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 hover:scale-105 transition-all"
-            >
-              {t('admin.forceNext')}
-            </button>
-            <button 
-              type="button"
-              onClick={handleEnd} 
-              className="px-6 py-3 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 hover:scale-105 transition-all"
-            >
-              {t('admin.endQuiz')}
-            </button>
+            <button type="button" onClick={handleNext} className="px-6 py-3 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 transition-all">تخطي</button>
+            <button type="button" onClick={handleEnd} className="px-6 py-3 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-all">إنهاء</button>
           </div>
         )}
       </div>
 
       {status === 'waiting' && (
         <div className="text-center bg-electron-card border border-electron-border rounded-3xl p-12">
-          <h2 className="text-3xl font-bold mb-6 text-white">
-            {t('admin.students')} ({students.length})
-          </h2>
+          <h2 className="text-3xl font-bold mb-6 text-white">{t('admin.students')} ({students.length})</h2>
           <div className="flex flex-wrap justify-center gap-4 mb-8">
             {students.map(s => (
               <div key={s.id} className="px-6 py-3 bg-electron-bg rounded-xl border border-electron-border flex items-center gap-3">
@@ -212,7 +229,7 @@ export default function AdminRoom() {
         </div>
       )}
 
-      {status === 'active' && currentQuestion && (
+      {status === 'active' && currentQuestion && !showLeaderboard && (
         <div className="animate-fade-in">
           <div className="flex justify-between items-center mb-6 px-4">
              <span className="text-xl text-gray-400 font-bold">
