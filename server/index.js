@@ -4,6 +4,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
 const cors = require('cors');
+const crypto = require('crypto');
 
 const { pool, initDb } = require('./db');
 const { ELEMENTS, DEFAULT_Z } = require('./elements');
@@ -28,6 +29,10 @@ function generateCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
+function generateAdminToken() {
+  return crypto.randomBytes(32).toString('hex');
+}
+
 function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -48,6 +53,37 @@ const adminSockets = new Map();
 const roomTimers = new Map();     
 const roomQuestions = new Map();  
 const submittedAnswers = new Map(); 
+
+// ============ Admin Auth Middleware ============
+async function verifyAdmin(req, res, next) {
+  try {
+    const token = req.headers['x-admin-token'];
+    if (!token) return res.status(401).json({ error: 'admin_token_required' });
+
+    const roomId = req.params.roomId;
+    if (!roomId) return res.status(400).json({ error: 'room_id_required' });
+
+    const { rows } = await pool.query(
+      'SELECT admin_token FROM rooms WHERE id = $1',
+      [roomId]
+    );
+    if (rows.length === 0) return res.status(404).json({ error: 'room_not_found' });
+
+    const stored = rows[0].admin_token;
+    if (!stored) return res.status(403).json({ error: 'room_missing_token' });
+
+    const a = Buffer.from(token);
+    const b = Buffer.from(stored);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(403).json({ error: 'invalid_admin_token' });
+    }
+
+    next();
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'server_error' });
+  }
+}
 
 // ============ REST Routes ============
 
@@ -75,23 +111,24 @@ app.post('/api/room/create', async (req, res) => {
     }
     if (!code) return res.status(500).json({ error: 'code_gen_failed' });
 
+    const adminToken = generateAdminToken();
     const { rows } = await pool.query(
-      `INSERT INTO rooms (code, status, questions, current_question) VALUES ($1, 'waiting', $2, 0) RETURNING id, code`,
-      [code, JSON.stringify(questions)]
+      `INSERT INTO rooms (code, status, questions, current_question, admin_token) VALUES ($1, 'waiting', $2, 0, $3) RETURNING id, code`,
+      [code, JSON.stringify(questions), adminToken]
     );
     
     const room = rows[0];
     roomQuestions.set(room.id, questions);
     submittedAnswers.set(room.id, new Map());
 
-    res.json({ ok: true, roomId: room.id, code: room.code });
+    res.json({ ok: true, roomId: room.id, code: room.code, adminToken });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'server_error' });
   }
 });
 
-app.post('/api/room/:roomId/start', async (req, res) => {
+app.post('/api/room/:roomId/start', verifyAdmin, async (req, res) => {
   try {
     const { roomId } = req.params;
     const { rows } = await pool.query('SELECT questions FROM rooms WHERE id = $1', [roomId]);
@@ -168,7 +205,7 @@ app.get('/api/room/:roomId/status', async (req, res) => {
   }
 });
 
-app.post('/api/room/:roomId/forceNext', async (req, res) => {
+app.post('/api/room/:roomId/forceNext', verifyAdmin, async (req, res) => {
   try {
     await advanceQuestion(req.params.roomId, true);
     res.json({ ok: true });
@@ -177,7 +214,7 @@ app.post('/api/room/:roomId/forceNext', async (req, res) => {
   }
 });
 
-app.post('/api/room/:roomId/end', async (req, res) => {
+app.post('/api/room/:roomId/end', verifyAdmin, async (req, res) => {
   try {
     clearTimer(req.params.roomId);
     await pool.query("UPDATE rooms SET status = 'ended' WHERE id = $1", [req.params.roomId]);
