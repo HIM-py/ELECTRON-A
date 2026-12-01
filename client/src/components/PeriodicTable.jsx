@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useI18n } from '../i18n';
 import { ELEMENTS } from '../utils/elements';
 
@@ -20,11 +20,18 @@ export default function PeriodicTable({ selected, onChange }) {
   const { t } = useI18n();
   const [elements, setElements] = useState([]);
   const [loading, setLoading] = useState(true);
+  const containerRef = useRef(null); // مرجع الحاوية للرفع
 
   useEffect(() => {
     setElements(ELEMENTS);
     setLoading(false);
   }, []);
+
+  const scrollToTop = () => {
+    if (containerRef.current) {
+      containerRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const toggleElement = (z) => {
     if (selected.includes(z)) {
@@ -44,6 +51,7 @@ export default function PeriodicTable({ selected, onChange }) {
       const newSelected = new Set([...selected, ...catElements]);
       onChange(Array.from(newSelected));
     }
+    scrollToTop(); // رفع الصفحة عند الضغط على المجموعة
   };
 
   const togglePeriod = (period) => {
@@ -61,6 +69,7 @@ export default function PeriodicTable({ selected, onChange }) {
       const newSelected = new Set([...selected, ...periodElements]);
       onChange(Array.from(newSelected));
     }
+    scrollToTop(); // رفع الصفحة عند الضغط على رقم الدورة
   };
 
   if (loading) return <div className="text-center py-10 text-gray-500">Loading...</div>;
@@ -91,7 +100,6 @@ export default function PeriodicTable({ selected, onChange }) {
       >
         <span className="absolute top-0.5 left-1 text-[8px] md:text-[10px] opacity-80 font-mono">{el.z}</span>
         <span className="font-bold text-[10px] md:text-xs leading-none mt-1">{el.symbol}</span>
-        {/* تم التعديل هنا: الاسم بالإنجليزية دائماً */}
         <span className="text-[6px] md:text-[8px] truncate w-full text-center mt-1 opacity-80 hidden md:block">
           {el.en}
         </span>
@@ -108,10 +116,9 @@ export default function PeriodicTable({ selected, onChange }) {
   ];
 
   return (
-    <div className="bg-electron-card border border-electron-border rounded-2xl p-4 md:p-6 overflow-x-auto" dir="ltr">
+    <div ref={containerRef} className="bg-electron-card border border-electron-border rounded-2xl p-4 md:p-6 overflow-x-auto" dir="ltr">
       <div className="min-w-[900px] max-w-[1200px] mx-auto">
         
-        {/* شريط المجموعات */}
         <div className="flex justify-center items-center gap-2 md:gap-4 mb-6 flex-wrap">
           {availableCategories.map((key) => (
             <button 
@@ -125,7 +132,6 @@ export default function PeriodicTable({ selected, onChange }) {
         </div>
 
         <div className="flex gap-2">
-          {/* أرقام الدورات */}
           <div className="flex flex-col justify-between py-[2px]">
             {[1, 2, 3, 4, 5, 6, 7].map(p => (
               <button 
@@ -141,9 +147,7 @@ export default function PeriodicTable({ selected, onChange }) {
             <div className="h-[calc(100%/14)]"></div>
           </div>
 
-          {/* الجدول */}
           <div className="flex-1 flex flex-col gap-1 md:gap-1.5">
-            
             <div className="flex justify-between w-full">
               <div className="w-[calc(100%/18)]">{renderCell(1)}</div>
               <div className="w-[calc(100%/18)]">{renderCell(2)}</div>
@@ -202,10 +206,6 @@ export default function PeriodicTable({ selected, onChange }) {
           </div>
         </div>
 
-      </div>
-      
-      <div className="mt-6 text-center text-sm text-green-400 font-bold">
-        {selected.length} عنصر محدد
       </div>
     </div>
   );
