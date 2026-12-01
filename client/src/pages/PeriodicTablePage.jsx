@@ -4,6 +4,11 @@ import { useI18n } from '../i18n.jsx';
 import PeriodicTable from '../components/PeriodicTable';
 import { ELEMENTS, getDistribution } from '../utils/elements';
 
+// قائمة بالعناصر الغازية (في درجة حرارة الغرفة)
+const GASES = [1, 2, 7, 8, 9, 10, 17, 18, 36, 54, 86, 118];
+// قائمة بالعناصر السائلة (في درجة حرارة الغرفة)
+const LIQUIDS = [35, 80];
+
 export default function PeriodicTablePage() {
   const navigate = useNavigate();
   const { t, lang } = useI18n();
@@ -12,17 +17,37 @@ export default function PeriodicTablePage() {
   const [dummySelected, setDummySelected] = useState([]);
 
   const getElementInfo = (el) => {
-    const infoMap = {
-      H: 'يستخدم في صناعة الأمونيا، وتكرير النفط، وكوقود للصواريخ.',
-      He: 'يستخدم في البالونات، وتبريد المغانط فائقة التوصيل.',
-      Li: 'يستخدم في بطاريات الليثيوم أيون، وفي علاج الاضطراب ثنائي القطب.',
-      C: 'أساس الحياة العضوية، ويستخدم في الفولاذ والماس.',
-      O: 'ضروري للتنفس والاحتراق، ويستخدم في المستشفيات.',
-      Fe: 'أكثر المعادن استخداماً، في البناء والسيارات والصلب.',
-      Au: 'يستخدم في المجوهرات، والإلكترونيات، والاستثمار.',
+    const isGas = GASES.includes(el.z);
+    const isLiquid = LIQUIDS.includes(el.z);
+    const isSolid = !isGas && !isLiquid;
+    
+    // تحديد الحالة
+    const stateAr = isGas ? 'غاز' : isLiquid ? 'سائل' : 'صلب';
+    const stateEn = isGas ? 'Gas' : isLiquid ? 'Liquid' : 'Solid';
+
+    // قاعدة بيانات صغيرة للمعلومات المفيدة (يمكنك التوسع فيها)
+    const facts = {
+      H: { ar: 'يستخدم في صناعة الأمونيا وتكرير النفط وكوقود للصواريخ.', en: 'Used in ammonia production, oil refining, and rocket fuel.' },
+      He: { ar: 'يستخدم في البالونات وتبريد المغانط فائقة التوصيل.', en: 'Used in balloons and cooling superconducting magnets.' },
+      Li: { ar: 'يستخدم في بطاريات الليثيوم أيون وعلاج الاضطراب ثنائي القطب.', en: 'Used in lithium-ion batteries and bipolar disorder treatment.' },
+      C: { ar: 'أساس الحياة، ويستخدم في الفولاذ والماس والأقلام الرصاص.', en: 'Basis of life, used in steel, diamonds, and pencils.' },
+      O: { ar: 'ضروري للتنفس والاحتراق، ويستخدم في المستشفيات.', en: 'Essential for breathing and combustion, used in hospitals.' },
+      Fe: { ar: 'أكثر المعادن استخداماً، في البناء والسيارات والصلب.', en: 'Most used metal, in construction, cars, and steel.' },
+      Au: { ar: 'يستخدم في المجوهرات، الإلكترونيات، والاستثمار.', en: 'Used in jewelry, electronics, and investment.' },
+      U: { ar: 'يستخدم كوقود في المفاعلات النووية.', en: 'Used as fuel in nuclear reactors.' },
+      Si: { ar: 'أساس صناعة أشباه الموصلات والرقائق الإلكترونية.', en: 'Foundation of semiconductors and microchips.' },
     };
-    if (lang === 'ar') return infoMap[el.symbol] || `معلومات عن ${el.ar} غير متوفرة حالياً.`;
-    return `Information about ${el.en} is not available yet.`;
+
+    const fact = facts[el.symbol] || { 
+      ar: 'لا توجد معلومات إضافية مسجلة.', 
+      en: 'No additional information recorded.' 
+    };
+
+    if (lang === 'ar') {
+      return `الحالة في درجة حرارة الغرفة: ${stateAr}. ${fact.ar}`;
+    } else {
+      return `State at room temperature: ${stateEn}. ${fact.en}`;
+    }
   };
 
   return (
@@ -36,15 +61,13 @@ export default function PeriodicTablePage() {
         <PeriodicTable 
           selected={dummySelected} 
           onChange={(z) => {
-            // الحل هنا: إذا كانت المصفوفة تحتوي على عنصر واحد فقط، افتح النافذة
             if (z.length === 1) {
               const el = ELEMENTS.find(e => e.z === z[0]);
               if (el) {
                 setSelectedEl(el);
-                setDummySelected([]); // إفراغ التحديد
+                setDummySelected([]);
               }
             } else {
-              // إذا تم تحديد مجموعة كاملة، نصفر المصفوفة فقط لكي لا يبقى أخضر
               setDummySelected([]);
             }
           }} 
@@ -61,6 +84,7 @@ export default function PeriodicTablePage() {
               &times;
             </button>
 
+            {/* القسم الأيسر: شكل الذرة */}
             <div className="flex-1 flex flex-col items-center justify-center relative min-h-[250px]">
               <div className="absolute inset-0 flex items-center justify-center opacity-30">
                 <div className="w-48 h-48 border border-gray-500 rounded-full"></div>
@@ -73,6 +97,7 @@ export default function PeriodicTablePage() {
               </div>
             </div>
 
+            {/* القسم الأيمن: التفاصيل */}
             <div className="flex-1 flex flex-col justify-center">
               <div className="mb-4">
                 <span className="text-sm text-gray-400">{t('quiz.atomicNumber')}:</span>
@@ -90,7 +115,7 @@ export default function PeriodicTablePage() {
                 onClick={() => setShowInfo(!showInfo)}
                 className="bg-blue-500/20 text-blue-400 py-2 px-4 rounded-lg font-bold hover:bg-blue-500/30 transition-colors mb-4"
               >
-                💡 معلومات عن العنصر
+                💡 {lang === 'ar' ? 'معلومات عن العنصر' : 'Element Info'}
               </button>
 
               {showInfo && (
