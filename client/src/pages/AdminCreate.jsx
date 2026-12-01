@@ -10,6 +10,9 @@ export default function AdminCreate() {
   const [loading, setLoading] = useState(false);
   const [defaultZ, setDefaultZ] = useState([]);
   const [allZ, setAllZ] = useState([]);
+  
+  // حالة عدد الأسئلة
+  const [questionLimit, setQuestionLimit] = useState('');
 
   useEffect(() => {
     fetch('/api/default-selection')
@@ -17,6 +20,8 @@ export default function AdminCreate() {
       .then(data => {
         setDefaultZ(data.zList);
         setSelected(data.zList);
+        // تعيين العدد الافتراضي ليكون مساوياً لعدد العناصر المختارة
+        setQuestionLimit(data.zList.length);
       });
       
     fetch('/api/elements')
@@ -24,15 +29,30 @@ export default function AdminCreate() {
       .then(data => setAllZ(data.map(e => e.z)));
   }, []);
 
+  // إذا تغير عدد العناصر المختارة، نحدث العدد الأقصى للأسئلة
+  useEffect(() => {
+    if (!questionLimit || parseInt(questionLimit) > selected.length) {
+      setQuestionLimit(selected.length);
+    }
+  }, [selected]);
+
   const handleCreate = async () => {
     if (selected.length === 0 || loading) return;
+    if (!questionLimit || parseInt(questionLimit) < 1 || parseInt(questionLimit) > selected.length) {
+      alert('الرجاء إدخال عدد أسئلة صحيح (بين 1 و ' + selected.length + ')');
+      return;
+    }
+    
     setLoading(true);
     
     try {
       const res = await fetch('/api/room/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ zList: selected })
+        body: JSON.stringify({ 
+          zList: selected,
+          questionLimit: parseInt(questionLimit)
+        })
       });
       
       const data = await res.json();
@@ -74,6 +94,28 @@ export default function AdminCreate() {
       </div>
 
       <PeriodicTable selected={selected} onChange={setSelected} />
+
+      {/* مربع إدخال عدد الأسئلة */}
+      <div className="mt-8 bg-electron-card border border-electron-border rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-4 max-w-2xl mx-auto shadow-lg">
+        <div>
+          <h3 className="text-lg font-bold text-white mb-1">عدد الأسئلة في المسابقة</h3>
+          <p className="text-sm text-gray-400">لديك {selected.length} عنصر مختار. كم سؤالاً تريد أن تحتوي المسابقة؟</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <input 
+            type="number" 
+            min="1" 
+            max={selected.length || 1}
+            value={questionLimit}
+            onChange={(e) => {
+               const val = e.target.value;
+               setQuestionLimit(val);
+            }}
+            className="w-24 px-4 py-3 rounded-xl bg-electron-bg border-2 border-electron-border text-center text-xl font-bold text-electron-accent focus:border-electron-accent outline-none"
+          />
+          <span className="text-gray-400 font-bold">سؤال</span>
+        </div>
+      </div>
 
       <div className="mt-8 flex justify-center">
         <button onClick={handleCreate} disabled={loading || selected.length === 0} className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:scale-105 transition-transform disabled:opacity-50 shadow-lg shadow-green-500/20">
