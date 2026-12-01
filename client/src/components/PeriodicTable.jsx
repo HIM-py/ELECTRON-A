@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
-// استيراد التصنيفات الصحيحة 100% من ملفك
 import { ELEMENTS } from '../utils/elements';
 
 const categoryColors = {
@@ -18,12 +17,11 @@ const categoryColors = {
 };
 
 export default function PeriodicTable({ selected, onChange }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const [elements, setElements] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // نستخدم البيانات من ملف elements.js الذي يحمل التصنيف الصحيح
     setElements(ELEMENTS);
     setLoading(false);
   }, []);
@@ -75,7 +73,6 @@ export default function PeriodicTable({ selected, onChange }) {
     if (!el) return <div key={`empty-${z}`} className="aspect-square"></div>;
 
     const isSelected = selected.includes(z);
-    // نستخدم el.cat المباشر من البيانات الصحيحة
     const cat = el.cat; 
     const baseStyle = categoryColors[cat] || categoryColors.unknown;
 
@@ -94,8 +91,9 @@ export default function PeriodicTable({ selected, onChange }) {
       >
         <span className="absolute top-0.5 left-1 text-[8px] md:text-[10px] opacity-80 font-mono">{el.z}</span>
         <span className="font-bold text-[10px] md:text-xs leading-none mt-1">{el.symbol}</span>
+        {/* تم التعديل هنا: الاسم بالإنجليزية دائماً */}
         <span className="text-[6px] md:text-[8px] truncate w-full text-center mt-1 opacity-80 hidden md:block">
-          {lang === 'ar' ? el.ar : el.en}
+          {el.en}
         </span>
         <span className="text-[5px] md:text-[7px] opacity-50 font-mono hidden lg:block mt-0.5">
           {massApprox}
