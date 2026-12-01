@@ -1,6 +1,41 @@
-const { getDistribution } = require('./distribution');
+// client/src/utils/elements.js
+// نسخة client من elements + distribution (متوافقة مع React/Vite)
 
-// كل 118 عنصر بالجدول الدوري
+const ORDER = [
+  '1s', '2s', '2p', '3s', '3p', '4s', '3d', '4p', '5s', '4d', '5p',
+  '6s', '4f', '5d', '6p', '7s', '5f', '6d', '7p'
+];
+const CAPACITY = { s: 2, p: 6, d: 10, f: 14 };
+
+const EXCEPTIONS = {
+  24: '1s2 2s2 2p6 3s2 3p6 4s1 3d5',
+  29: '1s2 2s2 2p6 3s2 3p6 4s1 3d10',
+  41: '1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d4',
+  42: '1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d5',
+  44: '1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d7',
+  45: '1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d8',
+  46: '1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 4d10',
+  47: '1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d10',
+  78: '1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d9 5p6 6s1',
+  79: '1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1 4d10 5p6 6s1',
+  103: '1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s2 4d10 5p6 6s2 4f14 5d1',
+};
+
+export function getDistribution(z) {
+  if (EXCEPTIONS[z]) return EXCEPTIONS[z];
+  let remaining = z;
+  const parts = [];
+  for (const orbital of ORDER) {
+    if (remaining <= 0) break;
+    const type = orbital[1];
+    const cap = CAPACITY[type];
+    const fill = Math.min(cap, remaining);
+    parts.push(`${orbital}${fill}`);
+    remaining -= fill;
+  }
+  return parts.join(' ');
+}
+
 const RAW = [
   { z: 1,  symbol: 'H',  ar: 'هيدروجين',  en: 'Hydrogen' },
   { z: 2,  symbol: 'He', ar: 'هيليوم',    en: 'Helium' },
@@ -122,13 +157,5 @@ const RAW = [
   { z: 118,symbol: 'Og', ar: 'أوغانيسون', en: 'Oganesson' },
 ];
 
-// إضافة التوزيع الإلكتروني الصحيح لكل عنصر
-const ELEMENTS = RAW.map(el => ({
-  ...el,
-  answer: getDistribution(el.z)
-}));
-
-// الافتراضي: أول 30 عنصر
-const DEFAULT_Z = Array.from({ length: 30 }, (_, i) => i + 1);
-
-module.exports = { ELEMENTS, DEFAULT_Z };
+export const ELEMENTS = RAW.map(el => ({ ...el, answer: getDistribution(el.z) }));
+export const DEFAULT_Z = Array.from({ length: 30 }, (_, i) => i + 1);
