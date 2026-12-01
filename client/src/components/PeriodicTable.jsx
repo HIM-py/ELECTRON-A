@@ -1,47 +1,31 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
-
-function getCategory(z) {
-  if ([1, 6, 7, 8, 15, 16, 34].includes(z)) return 'nonmetal';
-  if ([2, 10, 18, 36, 54, 86, 118].includes(z)) return 'noble';
-  if ([3, 11, 19, 37, 55, 87].includes(z)) return 'alkali';
-  if ([4, 12, 20, 38, 56, 88].includes(z)) return 'alkaline';
-  if ([5, 14, 32, 33, 51, 52].includes(z)) return 'metalloid';
-  if ([9, 17, 35, 53, 85, 117].includes(z)) return 'halogen';
-  if ((z >= 21 && z <= 30) || (z >= 39 && z <= 48) || (z >= 72 && z <= 80) || (z >= 104 && z <= 112)) return 'transition';
-  if ((z >= 13 && z <= 16) || (z >= 31 && z <= 34) || (z >= 49 && z <= 52) || (z >= 81 && z <= 84) || (z >= 113 && z <= 116)) return 'post-transition';
-  if (z >= 57 && z <= 71) return 'lanthanide';
-  if (z >= 89 && z <= 103) return 'actinide';
-  return 'unknown';
-}
+// استيراد التصنيفات الصحيحة 100% من ملفك
+import { ELEMENTS } from '../utils/elements';
 
 const categoryColors = {
-  nonmetal: 'border-green-500/50 text-green-400 bg-green-500/10 hover:bg-green-500/20',
-  noble: 'border-blue-400/50 text-blue-400 bg-blue-400/10 hover:bg-blue-400/20',
-  alkali: 'border-yellow-400/50 text-yellow-400 bg-yellow-400/10 hover:bg-yellow-400/20',
-  alkaline: 'border-orange-400/50 text-orange-400 bg-orange-400/10 hover:bg-orange-400/20',
-  metalloid: 'border-teal-400/50 text-teal-400 bg-teal-400/10 hover:bg-teal-400/20',
-  halogen: 'border-pink-500/50 text-pink-400 bg-pink-500/10 hover:bg-pink-500/20',
-  transition: 'border-red-500/50 text-red-400 bg-red-500/10 hover:bg-red-500/20',
-  'post-transition': 'border-blue-500/50 text-blue-400 bg-blue-500/10 hover:bg-blue-500/20',
-  lanthanide: 'border-fuchsia-500/50 text-fuchsia-400 bg-fuchsia-500/10 hover:bg-fuchsia-500/20',
-  actinide: 'border-purple-500/50 text-purple-400 bg-purple-500/10 hover:bg-purple-500/20',
-  unknown: 'border-gray-500/50 text-gray-400 bg-gray-500/10 hover:bg-gray-500/20'
+  nonmetal: 'border-emerald-500 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20',
+  noble: 'border-cyan-500 text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20',
+  alkali: 'border-red-500 text-red-400 bg-red-500/10 hover:bg-red-500/20',
+  alkaline: 'border-orange-500 text-orange-400 bg-orange-500/10 hover:bg-orange-500/20',
+  metalloid: 'border-green-500 text-green-400 bg-green-500/10 hover:bg-green-500/20',
+  halogen: 'border-pink-500 text-pink-400 bg-pink-500/10 hover:bg-pink-500/20',
+  transition: 'border-blue-500 text-blue-400 bg-blue-500/10 hover:bg-blue-500/20',
+  'post-transition': 'border-teal-500 text-teal-400 bg-teal-500/10 hover:bg-teal-500/20',
+  lanthanide: 'border-fuchsia-500 text-fuchsia-400 bg-fuchsia-500/10 hover:bg-fuchsia-500/20',
+  actinide: 'border-purple-500 text-purple-400 bg-purple-500/10 hover:bg-purple-500/20',
+  unknown: 'border-gray-500 text-gray-400 bg-gray-500/10 hover:bg-gray-500/20'
 };
 
 export default function PeriodicTable({ selected, onChange }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [elements, setElements] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/elements')
-      .then(res => res.json())
-      .then(data => {
-        setElements(data);
-        setLoading(false);
-      })
-      .catch(err => console.error(err));
+    // نستخدم البيانات من ملف elements.js الذي يحمل التصنيف الصحيح
+    setElements(ELEMENTS);
+    setLoading(false);
   }, []);
 
   const toggleElement = (z) => {
@@ -53,7 +37,7 @@ export default function PeriodicTable({ selected, onChange }) {
   };
 
   const toggleCategory = (cat) => {
-    const catElements = elements.filter(e => getCategory(e.z) === cat).map(e => e.z);
+    const catElements = elements.filter(e => e.cat === cat).map(e => e.z);
     const isAllSelected = catElements.every(z => selected.includes(z));
     
     if (isAllSelected) {
@@ -91,7 +75,8 @@ export default function PeriodicTable({ selected, onChange }) {
     if (!el) return <div key={`empty-${z}`} className="aspect-square"></div>;
 
     const isSelected = selected.includes(z);
-    const cat = getCategory(z);
+    // نستخدم el.cat المباشر من البيانات الصحيحة
+    const cat = el.cat; 
     const baseStyle = categoryColors[cat] || categoryColors.unknown;
 
     const massApprox = el.z === 1 ? '1.008' : (el.z * 2).toFixed(2); 
@@ -110,7 +95,7 @@ export default function PeriodicTable({ selected, onChange }) {
         <span className="absolute top-0.5 left-1 text-[8px] md:text-[10px] opacity-80 font-mono">{el.z}</span>
         <span className="font-bold text-[10px] md:text-xs leading-none mt-1">{el.symbol}</span>
         <span className="text-[6px] md:text-[8px] truncate w-full text-center mt-1 opacity-80 hidden md:block">
-          {el.en}
+          {lang === 'ar' ? el.ar : el.en}
         </span>
         <span className="text-[5px] md:text-[7px] opacity-50 font-mono hidden lg:block mt-0.5">
           {massApprox}
@@ -119,18 +104,9 @@ export default function PeriodicTable({ selected, onChange }) {
     );
   };
 
-  // هنا الترتيب الدقيق كما طلبت في الصورة
   const availableCategories = [
-    'alkali', 
-    'alkaline', 
-    'lanthanide', 
-    'actinide', 
-    'transition', 
-    'post-transition', 
-    'metalloid', 
-    'nonmetal', 
-    'noble',
-    'unknown'
+    'alkali', 'alkaline', 'lanthanide', 'actinide', 'transition', 
+    'post-transition', 'metalloid', 'nonmetal', 'noble', 'unknown'
   ];
 
   return (
