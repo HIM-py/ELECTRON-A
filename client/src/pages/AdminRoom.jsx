@@ -1,201 +1,190 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useI18n } from '../i18n';
+import { useI18n } from '../i18n.jsx';
 
 export default function AdminRoom() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-
   const [adminData, setAdminData] = useState(null);
   const [students, setStudents] = useState([]);
   const [status, setStatus] = useState('waiting');
   const [currentQuestion, setCurrentQuestion] = useState(null);
   const [timeLeft, setTimeLeft] = useState(45);
   const [liveStatus, setLiveStatus] = useState({ waiting: [], correct: [], wrong: [] });
-  const [activeTab, setActiveTab] = useState('waiting');
-  const [isStarting, setIsStarting] = useState(false);
-  
-  const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const data = JSON.parse(sessionStorage.getItem('admin'));
+    const data = JSON.parse(sessionStorage.getItem('adminRoom'));
     if (!data) { navigate('/admin'); return; }
     setAdminData(data);
+    fetchStudents(data.roomId);
+  }, [navigate]);
 
+  const fetchStudents = async (roomId) => {
+    try {
+      const res = await fetch(`/api/room/${roomId}/students`);
+      const data = await res.json();
+      if (data.ok) setStudents(data.students);
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    if (!adminData) return;
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(`/api/room/${data.roomId}/status`);
-        const resData = await res.json();
-        
-        if (resData.ok && resData.status === 'active') {
+        const res = await fetch(`/api/room/${adminData.roomId}/status`);
+        const data = await res.json();
+        if (data.ok) {
           setStatus('active');
-          setCurrentQuestion(resData.currentQuestion);
-          setTimeLeft(resData.timeLeft);
-          setLiveStatus(resData.liveStatus);
-          setShowLeaderboard(resData.showLeaderboard || false);
-        } else if (resData.status === 'ended') {
+          setCurrentQuestion(data.currentQuestion);
+          setTimeLeft(data.timeLeft);
+          setLiveStatus(data.liveStatus);
+          setLoading(false);
+        } else if (data.status === 'ended') {
           setStatus('ended');
-          navigate('/results');
+          setLoading(false);
         } else {
-          const studentsRes = await fetch(`/api/room/${data.roomId}/students`);
-          const studentsData = await studentsRes.json();
-          if (studentsData.ok) setStudents(studentsData.students);
+          fetchStudents(adminData.roomId);
         }
       } catch (e) {}
     }, 2000);
-
     return () => clearInterval(interval);
-  }, [navigate]);
+  }, [adminData]);
 
   useEffect(() => {
     let timer;
-    if (status === 'active' && timeLeft > 0 && !showLeaderboard) {
+    if (status === 'active' && timeLeft > 0) {
       timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
     }
     return () => clearInterval(timer);
-  }, [status, timeLeft, showLeaderboard]);
-
-  if (!adminData) return null;
-
-  const authHeaders = { 'x-admin-token': adminData.adminToken || '' };
+  }, [status, timeLeft]);
 
   const handleStart = async () => {
-    if (isStarting) return;
-    setIsStarting(true);
-    setStatus('active');
-    fetch(`/api/room/${adminData.roomId}/start`, { method: 'POST', headers: authHeaders }).catch(() => {});
+    try {
+      await fetch(`/api/room/${adminData.roomId}/start`, {
+        method: 'POST',
+        headers: { 'x-admin-token': adminData.adminToken }
+      });
+    } catch (e) {}
   };
 
-  const handleForceNext = async () => {
-    await fetch(`/api/room/${adminData.roomId}/forceNext`, { method: 'POST', headers: authHeaders }).catch(() => {});
+  const handleNext = async () => {
+    try {
+      await fetch(`/api/room/${adminData.roomId}/forceNext`, {
+        method: 'POST',
+        headers: { 'x-admin-token': adminData.adminToken }
+      });
+    } catch (e) {}
   };
 
   const handleEnd = async () => {
-    if (confirm('إنهاء؟')) {
-      await fetch(`/api/room/${adminData.roomId}/end`, { method: 'POST', headers: authHeaders }).catch(() => {});
-    }
+    try {
+      await fetch(`/api/room/${adminData.roomId}/end`, {
+        method: 'POST',
+        headers: { 'x-admin-token': adminData.adminToken }
+      });
+    } catch (e) {}
   };
 
-  const allStudents = [...liveStatus.waiting, ...liveStatus.correct, ...liveStatus.wrong].sort((a, b) => b.score - a.score);
+  if (!adminData) return null;
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-white">جاري التحميل...</div>;
+
+  // إذا انتهت المسابقة، اعرض شاشة خاصة للأدمن بدلاً من طرده
+  if (status === 'ended') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-4">
+        <h1 className="text-5xl font-black text-electron-accent mb-6">🏆 انتهت المسابقة!</h1>
+        <p className="text-gray-400 text-xl mb-12">تم تسجيل جميع النتائج بنجاح.</p>
+        <button
+          onClick={() => navigate('/results')}
+          className="px-10 py-5 rounded-2xl bg-yellow-500 text-black font-black text-2xl hover:scale-105 transition-transform shadow-lg shadow-yellow-500/30"
+        >
+          عرض النتائج النهائية 🏆
+        </button>
+        <button
+          onClick={() => navigate('/')}
+          className="mt-6 text-gray-400 hover:text-white"
+        >
+          العودة للرئيسية
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen p-4 md:p-8 max-w-5xl mx-auto relative overflow-hidden">
-      
-      {/* شاشة الترتيب للمعلم - تمت إضافة تأثير ناعم للدخول والخروج */}
-      <div className={`absolute inset-0 z-50 bg-electron-bg/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 transition-all duration-500 ease-in-out ${showLeaderboard ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}>
-        <h1 className="text-5xl font-black text-electron-accent mb-8 animate-bounce">🏆 الترتيب</h1>
-        <div className="w-full max-w-2xl bg-electron-card border border-electron-border rounded-3xl p-6 shadow-2xl">
-          <ul className="space-y-3">
-            {allStudents.slice(0, 5).map((s, idx) => (
-              <li key={s.id} className={`flex justify-between items-center p-4 rounded-xl ${idx === 0 ? 'bg-yellow-500/20 border border-yellow-500' : idx === 1 ? 'bg-gray-400/20 border border-gray-400' : idx === 2 ? 'bg-orange-500/20 border border-orange-500' : 'bg-electron-bg'}`}>
-                <div className="flex items-center gap-4">
-                  <span className="text-2xl font-black text-gray-400">#{idx + 1}</span>
-                  <span className="text-xl font-bold">{s.name}</span>
-                </div>
-                <span className="text-2xl font-black text-electron-accent">{s.score} <span className="text-sm font-normal text-gray-400">pts</span></span>
-              </li>
+    <div className="min-h-screen p-4 md:p-8 max-w-6xl mx-auto">
+      <div className="flex justify-between items-center mb-8">
+        <h1 className="text-3xl font-black text-white">{t('admin.roomCode')}: <span className="text-electron-accent">{adminData.code}</span></h1>
+        {status === 'active' && (
+          <div className="flex gap-4">
+            <button onClick={handleNext} className="px-6 py-2 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700">{t('admin.forceNext')}</button>
+            <button onClick={handleEnd} className="px-6 py-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700">{t('admin.endQuiz')}</button>
+          </div>
+        )}
+      </div>
+
+      {status === 'waiting' && (
+        <div className="text-center bg-electron-card border border-electron-border rounded-3xl p-12">
+          <h2 className="text-2xl font-bold mb-4 text-white">{t('admin.students')} ({students.length})</h2>
+          <div className="flex flex-wrap justify-center gap-4 mb-8">
+            {students.map(s => (
+              <div key={s.id} className="px-6 py-3 bg-electron-bg rounded-xl border border-electron-border flex items-center gap-3">
+                <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+                <span className="font-bold text-white">{s.name}</span>
+              </div>
             ))}
-            {allStudents.length === 0 && <p className="text-center text-gray-500">لا يوجد لاعبون</p>}
-          </ul>
+            {students.length === 0 && <p className="text-gray-500">{t('admin.noStudents')}</p>}
+          </div>
+          <button
+            onClick={handleStart}
+            disabled={students.length === 0}
+            className="px-12 py-5 rounded-2xl bg-electron-accent text-black font-black text-xl hover:scale-105 transition-transform disabled:opacity-50 disabled:hover:scale-100"
+          >
+            {t('admin.startQuiz')}
+          </button>
         </div>
-        <p className="text-gray-400 mt-8 animate-pulse text-lg">جاري تحضير السؤال التالي...</p>
-      </div>
+      )}
 
-      {/* باقي الكود كما هو مع إضافة opacity للتأثير الناعم */}
-      <div className={`transition-opacity duration-500 ${showLeaderboard ? 'opacity-0' : 'opacity-100'}`}>
-        {status === 'waiting' && (
-          <div className="flex flex-col items-center justify-center min-h-[80vh]">
-            <h2 className="text-gray-400 mb-4">{t('admin.roomCode')}</h2>
-            <div className="text-7xl md:text-9xl font-black text-electron-accent tracking-widest mb-6 font-mono" dir="ltr">
-              {adminData.code}
-            </div>
-            <p className="text-gray-400 mb-8">{t('admin.shareCode')}</p>
-
-            <div className="w-full max-w-md bg-electron-card border border-electron-border rounded-2xl p-6 mb-8">
-              <h3 className="text-lg font-bold mb-4 flex justify-between">
-                <span>{t('admin.students')}</span>
-                <span className="text-electron-accent">{students.length}</span>
-              </h3>
-              {students.length === 0 ? (
-                <p className="text-gray-500 text-center py-4">{t('admin.noStudents')}</p>
-              ) : (
-                <ul className="space-y-2 max-h-60 overflow-y-auto">
-                  {students.map(s => (
-                    <li key={s.id} className="px-4 py-2 bg-electron-bg rounded-lg flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                      {s.name}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <button onClick={handleStart} disabled={students.length === 0 || isStarting} className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:bg-green-600 transition disabled:opacity-50">
-              {`▶️ ${t('admin.startQuiz')}`}
-            </button>
+      {status === 'active' && currentQuestion && (
+        <div>
+          <div className="flex justify-between items-center mb-6">
+             <span className="text-gray-400 font-bold">{t('common.question')} {currentQuestion.index + 1} / {currentQuestion.total}</span>
+             <div className={`text-3xl font-mono font-black ${timeLeft <= 10 ? 'text-red-500 animate-pulse' : 'text-electron-accent'}`}>
+                ⏱️ {timeLeft}
+             </div>
           </div>
-        )}
+          
+          <div className="bg-electron-card border border-electron-border rounded-3xl p-10 text-center mb-8 relative overflow-hidden">
+            <div className="absolute top-4 right-4 bg-green-500/20 text-green-400 px-4 py-2 rounded-lg font-mono border border-green-500/30">
+              {t('admin.correctAnswer')}: {currentQuestion.answer}
+            </div>
+            <p className="text-gray-400 mb-4">{t('quiz.questionTitle')}</p>
+            <div className="text-7xl font-black text-white mb-2">{currentQuestion.symbol}</div>
+            <div className="text-2xl text-electron-accent">{lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}</div>
+          </div>
 
-        {status === 'active' && currentQuestion && (
-          <div>
-            <div className="flex flex-col md:flex-row justify-between items-center bg-electron-card border border-electron-border rounded-2xl p-6 mb-6">
-              <div className="text-xl font-bold mb-4 md:mb-0">
-                {t('common.question')} {currentQuestion.index + 1} {t('common.of')} {currentQuestion.total}
-              </div>
-              <div className={`text-4xl font-mono font-black ${timeLeft <= 10 ? 'text-red-500 animate-pulse' : 'text-electron-accent'}`}>
-                ⏱️ {timeLeft}s
-              </div>
-              <div className="flex gap-2 mt-4 md:mt-0">
-                <button onClick={handleForceNext} className="px-4 py-2 bg-electron-border text-sm rounded-lg hover:bg-gray-700">⏭️ {t('admin.forceNext')}</button>
-                <button onClick={handleEnd} className="px-4 py-2 bg-red-500/20 text-red-400 text-sm rounded-lg hover:bg-red-500/30">🛑 {t('admin.endQuiz')}</button>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-electron-card border border-electron-border rounded-2xl p-6">
+              <h3 className="text-xl font-bold text-gray-400 mb-4">⏳ {t('admin.waiting')} ({liveStatus.waiting.length})</h3>
+              <div className="flex flex-wrap gap-2">
+                {liveStatus.waiting.map(s => <span key={s.id} className="px-3 py-1 bg-electron-bg rounded text-gray-300 text-sm">{s.name}</span>)}
               </div>
             </div>
-
-            <div className="bg-electron-card border border-electron-border rounded-3xl p-8 text-center mb-6">
-              <h2 className="text-gray-400 mb-2">{t('quiz.questionTitle')}</h2>
-              <div className="text-6xl font-black text-white mb-4">{currentQuestion.symbol}</div>
-              <div className="text-xl text-gray-300">{lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}</div>
-              <div className="mt-4 text-sm text-gray-500">{t('quiz.atomicNumber')}: {currentQuestion.z}</div>
-              <div className="mt-6 pt-6 border-t border-electron-border">
-                <span className="text-sm text-gray-500">{t('admin.correctAnswer')}: </span>
-                <span className="font-mono text-electron-accent text-lg bg-electron-bg px-3 py-1 rounded-md" dir="ltr">{currentQuestion.answer}</span>
+            <div className="bg-green-500/10 border border-green-500/30 rounded-2xl p-6">
+              <h3 className="text-xl font-bold text-green-400 mb-4">✅ {t('admin.correct')} ({liveStatus.correct.length})</h3>
+              <div className="flex flex-wrap gap-2">
+                {liveStatus.correct.map(s => <span key={s.id} className="px-3 py-1 bg-green-500/20 text-green-300 rounded text-sm">{s.name}</span>)}
               </div>
             </div>
-
-            <div className="bg-electron-card border border-electron-border rounded-2xl overflow-hidden">
-              <div className="flex border-b border-electron-border">
-                <button onClick={() => setActiveTab('waiting')} className={`flex-1 py-3 font-bold ${activeTab === 'waiting' ? 'bg-electron-bg text-white border-b-2 border-gray-400' : 'text-gray-500'}`}>⏳ {t('admin.waiting')} ({liveStatus.waiting.length})</button>
-                <button onClick={() => setActiveTab('correct')} className={`flex-1 py-3 font-bold ${activeTab === 'correct' ? 'bg-green-500/10 text-green-400 border-b-2 border-green-500' : 'text-gray-500'}`}>✅ {t('admin.correct')} ({liveStatus.correct.length})</button>
-                <button onClick={() => setActiveTab('wrong')} className={`flex-1 py-3 font-bold ${activeTab === 'wrong' ? 'bg-red-500/10 text-red-400 border-b-2 border-red-500' : 'text-gray-500'}`}>❌ {t('admin.wrong')} ({liveStatus.wrong.length})</button>
-              </div>
-              <div className="p-4 min-h-[200px] max-h-[300px] overflow-y-auto">
-                {liveStatus[activeTab].length === 0 ? (
-                  <div className="text-center text-gray-600 py-8">لا يوجد طلاب</div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {liveStatus[activeTab].map(s => (
-                      <div key={s.id} className="flex justify-between items-center px-4 py-2 bg-electron-bg rounded-lg border border-electron-border">
-                        <span className="font-bold">{s.name}</span>
-                        <div className="flex items-center gap-3">
-                          {activeTab !== 'waiting' && <span className="font-mono text-xs text-gray-400 truncate max-w-[150px]" dir="ltr">{s.answer}</span>}
-                          <span className="bg-electron-accent/20 text-electron-accent px-2 py-1 rounded text-xs font-bold" dir="ltr">{s.score || 0} pts</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+            <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-6">
+              <h3 className="text-xl font-bold text-red-400 mb-4">❌ {t('admin.wrong')} ({liveStatus.wrong.length})</h3>
+              <div className="flex flex-wrap gap-2">
+                {liveStatus.wrong.map(s => <span key={s.id} className="px-3 py-1 bg-red-500/20 text-red-300 rounded text-sm">{s.name}</span>)}
               </div>
             </div>
           </div>
-        )}
-        
-        {status === 'active' && !currentQuestion && (
-          <div className="flex flex-col items-center justify-center min-h-[80vh]">
-             <div className="w-16 h-16 border-4 border-electron-accent border-t-transparent rounded-full animate-spin mb-4"></div>
-             <p className="text-gray-400">جاري تحضير السؤال الأول...</p>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
