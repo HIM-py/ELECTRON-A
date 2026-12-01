@@ -1,57 +1,54 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
-import { getSocket } from '../socket';
 
 export default function StudentQuiz() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const socketRef = useRef(null);
 
   const [studentData, setStudentData] = useState(null);
-  const [status, setStatus] = useState('waiting'); // waiting | active | ended
+  const [status, setStatus] = useState('waiting');
   const [currentQuestion, setCurrentQuestion] = useState(null);
-  
   const [answer, setAnswer] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const [submitResult, setSubmitResult] = useState(null); // true | false
+  const [submitResult, setSubmitResult] = useState(null);
   const [timeLeft, setTimeLeft] = useState(45);
 
   useEffect(() => {
     const data = JSON.parse(sessionStorage.getItem('student'));
-    if (!data) {
-      navigate('/join');
-      return;
-    }
+    if (!data) { navigate('/join'); return; }
     setStudentData(data);
 
-    const socket = getSocket();
-    socketRef.current = socket;
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/student/${data.studentId}/status`);
+        const resData = await res.json();
+        
+        if (resData.ok && resData.status === 'active') {
+          setStatus('active');
+          setCurrentQuestion(resData.currentQuestion);
+          setTimeLeft(resData.timeLeft);
+          
+          if (resData.hasAnswered && !submitted) {
+            setSubmitted(true);
+            setSubmitResult(resData.answerResult.isCorrect);
+          }
+          if (!resData.hasAnswered && submitted) {
+             setSubmitted(false);
+             setSubmitResult(null);
+             setAnswer('');
+          }
+        } else if (resData.status === 'ended') {
+          setStatus('ended');
+          sessionStorage.setItem('finalResults', JSON.stringify([]));
+          navigate('/results');
+        }
+      } catch (e) {}
+    }, 2000);
 
-    socket.on('quiz:question', (q) => {
-      setStatus('active');
-      setCurrentQuestion(q);
-      setTimeLeft(q.duration);
-      setAnswer('');
-      setSubmitted(false);
-      setSubmitResult(null);
-    });
+    return () => clearInterval(interval);
+  }, [navigate, submitted]);
 
-    socket.on('quiz:ended', ({ results }) => {
-      setStatus('ended');
-      sessionStorage.setItem('finalResults', JSON.stringify(results));
-      navigate('/results');
-    });
-
-    // تنظيف الأحداث عند الخروج
-    return () => {
-      socket.off('quiz:question');
-      socket.off('quiz:ended');
-      socket.disconnect(); // إغلاق الاتصال الحالي
-    };
-  }, [navigate]);
-
-  // مؤقت العد التنازلي
   useEffect(() => {
     let timer;
     if (status === 'active' && timeLeft > 0) {
@@ -62,27 +59,28 @@ export default function StudentQuiz() {
 
   if (!studentData) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!answer.trim() || submitted) return;
 
-    socketRef.current.emit('student:submitAnswer', {
-      roomId: studentData.roomId,
-      questionIndex: currentQuestion.index,
-      answer: answer.trim()
-    }, (res) => {
-      if (!res.ok) {
-        if (res.error === 'already_answered') setSubmitted(true);
-        return;
+    try {
+      const res = await fetch(`/api/student/${studentData.studentId}/answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ questionIndex: currentQuestion.index, answer: answer.trim() })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setSubmitted(true);
+        setSubmitResult(data.isCorrect);
       }
-      setSubmitted(true);
-      setSubmitResult(res.isCorrect);
-    });
+    } catch (e) {
+      alert('خطأ في الاتصال');
+    }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
-      {/* 1. غرفة الانتظار */}
       {status === 'waiting' && (
         <div className="text-center">
           <div className="w-20 h-20 border-4 border-electron-accent border-t-transparent rounded-full animate-spin mx-auto mb-8"></div>
@@ -95,7 +93,6 @@ export default function StudentQuiz() {
         </div>
       )}
 
-      {/* 2. شاشة الاختبار */}
       {status === 'active' && currentQuestion && (
         <div className="w-full max-w-xl">
           <div className="flex justify-between items-center mb-6 px-2">
