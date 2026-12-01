@@ -7,6 +7,7 @@ import StudentQuiz from './pages/StudentQuiz';
 import AdminCreate from './pages/AdminCreate';
 import AdminRoom from './pages/AdminRoom';
 import Results from './pages/Results';
+import PeriodicTablePage from './pages/PeriodicTablePage';   // ← جديد
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="/admin" element={<AdminCreate />} />
           <Route path="/admin/room" element={<AdminRoom />} />
           <Route path="/results" element={<Results />} />
+          <Route path="/periodic-table" element={<PeriodicTablePage />} />   {/* ← جديد */}
         </Routes>
       </div>
     </I18nProvider>
