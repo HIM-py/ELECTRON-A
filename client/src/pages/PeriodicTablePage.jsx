@@ -1,15 +1,14 @@
+// client/src/pages/PeriodicTablePage.jsx
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
-import { ELEMENTS } from '../../server/elements.js'; // جلب العناصر مباشرة
-import { getDistribution } from '../../server/distribution.js'; // جلب دالة التوزيع
+import { ELEMENTS, getDistribution } from '../utils/elements';
 
 export default function PeriodicTablePage() {
   const navigate = useNavigate();
   const { t, lang } = useI18n();
   const [selectedEl, setSelectedEl] = useState(null);
 
-  // ترتيب العناصر حسب العدد الذري
   const sortedElements = [...ELEMENTS].sort((a, b) => a.z - b.z);
 
   return (
@@ -46,7 +45,7 @@ export default function PeriodicTablePage() {
                 {lang === 'ar' ? selectedEl.ar : selectedEl.en} ({selectedEl.symbol})
               </h2>
               <div className="text-gray-400 mb-4">{t('quiz.atomicNumber')}: {selectedEl.z}</div>
-              
+
               <div className="bg-electron-bg p-4 rounded-xl border border-electron-border mb-4">
                 <div className="text-sm text-gray-500 mb-1">{t('periodic.config')}</div>
                 <div className="font-mono text-lg text-white dir-ltr text-left" dir="ltr">
