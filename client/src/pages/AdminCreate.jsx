@@ -20,7 +20,6 @@ export default function AdminCreate() {
       .then(data => {
         setDefaultZ(data.zList);
         setSelected(data.zList);
-        // تعيين العدد الافتراضي ليكون مساوياً لعدد العناصر المختارة
         setQuestionLimit(data.zList.length);
       });
       
@@ -29,7 +28,7 @@ export default function AdminCreate() {
       .then(data => setAllZ(data.map(e => e.z)));
   }, []);
 
-  // إذا تغير عدد العناصر المختارة، نحدث العدد الأقصى للأسئلة
+  // تحديث العدد تلقائياً عند تغيير العناصر
   useEffect(() => {
     if (!questionLimit || parseInt(questionLimit) > selected.length) {
       setQuestionLimit(selected.length);
