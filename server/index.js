@@ -190,6 +190,18 @@ app.post('/api/room/:roomId/end', async (req, res) => {
   }
 });
 
+app.get('/api/room/:roomId/students', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      'SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY joined_at',
+      [req.params.roomId]
+    );
+    res.json({ ok: true, students: rows });
+  } catch (e) {
+    res.status(500).json({ error: 'server_error' });
+  }
+});
+
 app.post('/api/student/join', async (req, res) => {
   try {
     const { code, name } = req.body;
@@ -307,15 +319,6 @@ app.get('/api/room/:code', async (req, res) => {
 
 // ============ Socket.io ============
 io.on('connection', (socket) => {
-  socket.on('admin:getStudents', async ({ roomId }, cb) => {
-    try {
-      const { rows } = await pool.query('SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY joined_at', [roomId]);
-      cb({ ok: true, students: rows });
-    } catch (e) {
-      cb({ ok: false, error: 'server_error' });
-    }
-  });
-
   socket.on('student:join', async ({ code, name }, cb) => {
     try {
       if (!name || !name.trim()) return cb({ ok: false, error: 'name_required' });
