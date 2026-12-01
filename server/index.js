@@ -18,7 +18,7 @@ app.use(cors());
 app.use(express.json());
 
 const QUESTION_DURATION = 45;
-const LEADERBOARD_DURATION = 5000; // 5 ثواني
+const LEADERBOARD_DURATION = 3500; // 3.5 ثواني
 
 // متغيرات لحفظ حالة عرض الترتيب
 const roomLeaderboardState = new Map(); // roomId -> boolean
