@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useI18n } from '../i18n.jsx';
-import { getSocket } from '../socket';
+import { useI18n } from '../i18n';
 
 export default function StudentJoin() {
   const navigate = useNavigate();
@@ -11,7 +10,7 @@ export default function StudentJoin() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleJoin = (e) => {
+  const handleJoin = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -25,23 +24,34 @@ export default function StudentJoin() {
     }
 
     setLoading(true);
-    const socket = getSocket();
 
-    socket.emit('student:join', { code, name: name.trim() }, (res) => {
-      setLoading(false);
+    try {
+      const res = await fetch('/api/student/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, name: name.trim() })
+      });
+
+      const data = await res.json();
+
       if (!res.ok) {
-        setError(t(`join.errors.${res.error}`) || t('join.errors.default'));
+        setLoading(false);
+        setError(t(`join.errors.${data.error}`) || t('join.errors.default'));
         return;
       }
-      // نحفظ المعلومات في sessionStorage
+
+      // حفظ بيانات الطالب في الذاكرة
       sessionStorage.setItem('student', JSON.stringify({
-        studentId: res.studentId,
-        roomId: res.roomId,
-        name: name.trim(),
-        code
+        studentId: data.studentId,
+        roomId: data.roomId,
+        name: data.name
       }));
+
       navigate('/quiz');
-    });
+    } catch (err) {
+      setLoading(false);
+      setError('حدث خطأ في الاتصال بالسيرفر، حاول مرة أخرى.');
+    }
   };
 
   return (
