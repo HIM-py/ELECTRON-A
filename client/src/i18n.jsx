@@ -11,7 +11,7 @@ const translations = {
       subtitle: 'منصة اختبارات توزيع الإلكترونات'
     },
     periodic: {
-      title: 'الجدول الدوري التفاعلي',
+      title: 'الجدول الدوري',
       config: 'التوزيع الإلكتروني (SPDF)',
       explanation: 'شرح مبسط',
       explainText: 'يتم توزيع الإلكترونات في الذرة حسب مبدأ أوفباو (Aufbau principle)، حيث تملأ الإلكترونات المدارات الأقل طاقة أولاً (1s ثم 2s ثم 2p... إلخ)، مع مراعاة بعض الاستثناءات للعناصر الانتقالية.',
@@ -63,7 +63,7 @@ const translations = {
       subtitle: 'Electron Distribution Quiz Platform'
     },
     periodic: {
-      title: 'Interactive Periodic Table',
+      title: 'Periodic Table',
       config: 'Electron Configuration (SPDF)',
       explanation: 'Simple Explanation',
       explainText: 'Electrons are distributed according to the Aufbau principle, filling lower energy orbitals first (1s, then 2s, then 2p, etc.), with some exceptions for transition metals.',
