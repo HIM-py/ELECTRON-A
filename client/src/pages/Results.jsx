@@ -6,23 +6,54 @@ export default function Results() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const data = JSON.parse(sessionStorage.getItem('finalResults'));
-    if (!data || data.length === 0) {
-      // إذا لم تصل بيانات، ننتظر قليلاً أو نعيد التوجيه
+    const fetchResults = async () => {
+      // 1. إذا كان طالباً، جلب البيانات من sessionStorage (التي حفظها StudentQuiz)
+      const studentData = sessionStorage.getItem('finalResults');
+      if (studentData) {
+        try {
+          const parsed = JSON.parse(studentData);
+          if (parsed.length > 0) {
+            setResults(parsed);
+            setLoading(false);
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // 2. إذا كان مشرفاً، جلب البيانات من السيرفر (لأنه لا يملك finalResults في متصفحه)
+      const adminDataStr = sessionStorage.getItem('admin');
+      if (adminDataStr) {
+        try {
+          const adminData = JSON.parse(adminDataStr);
+          const res = await fetch(`/api/room/${adminData.roomId}/students`);
+          const data = await res.json();
+          if (data.ok) {
+            // ترتيب الطلاب حسب النقاط
+            const sorted = [...data.students].sort((a, b) => b.score - a.score);
+            setResults(sorted);
+            setLoading(false);
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // 3. إذا لم يوجد أي شيء، أرجع للرئيسية
       navigate('/');
-      return;
-    }
-    setResults(data);
+    };
+
+    fetchResults();
   }, [navigate]);
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">جاري تحميل النتائج...</div>;
 
   const topThree = results.slice(0, 3);
   const rest = results.slice(3);
 
   return (
     <div className="min-h-screen p-4 md:p-8 flex flex-col items-center justify-center relative overflow-hidden">
-      
       <div className="text-center mb-12 animate-fade-in-down z-10">
         <h1 className="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600 mb-2 drop-shadow-lg">
           🏆 {t('results.title') || 'النتائج النهائية'}
@@ -32,10 +63,7 @@ export default function Results() {
 
       {results.length > 0 ? (
         <>
-          {/* منصة التتويج */}
           <div className="flex items-end justify-center gap-2 md:gap-6 w-full max-w-2xl mb-12 h-64 mt-10 z-10">
-            
-            {/* الثاني */}
             {topThree[1] && (
               <div className="flex flex-col items-center flex-1 animate-slide-up delay-100">
                 <div className="text-4xl mb-2">🥈</div>
@@ -45,8 +73,6 @@ export default function Results() {
                 </div>
               </div>
             )}
-
-            {/* الأول */}
             {topThree[0] && (
               <div className="flex flex-col items-center flex-1 animate-slide-up delay-0 z-20">
                 <div className="text-6xl mb-2 animate-bounce">🥇</div>
@@ -57,8 +83,6 @@ export default function Results() {
                 </div>
               </div>
             )}
-
-            {/* الثالث */}
             {topThree[2] && (
               <div className="flex flex-col items-center flex-1 animate-slide-up delay-200">
                 <div className="text-4xl mb-2">🥉</div>
@@ -70,7 +94,6 @@ export default function Results() {
             )}
           </div>
 
-          {/* قائمة بقية الطلاب */}
           {rest.length > 0 && (
             <div className="w-full max-w-2xl bg-electron-card border border-electron-border rounded-2xl overflow-hidden animate-fade-in delay-300 mt-8 z-10 shadow-xl">
               <div className="divide-y divide-electron-border/50">
@@ -79,9 +102,7 @@ export default function Results() {
                     <div className="w-12 text-center text-gray-500 font-bold">{idx + 4}</div>
                     <div className="flex-1 font-bold text-gray-300">{s.name}</div>
                     <div className="w-20 text-center">
-                      <span className="px-3 py-1 rounded-lg bg-electron-border text-white font-mono font-bold">
-                        {s.score}
-                      </span>
+                      <span className="px-3 py-1 rounded-lg bg-electron-border text-white font-mono font-bold">{s.score}</span>
                     </div>
                   </div>
                 ))}
@@ -90,7 +111,7 @@ export default function Results() {
           )}
         </>
       ) : (
-        <div className="text-gray-500 animate-pulse">جاري تحميل النتائج...</div>
+        <div className="text-gray-500 animate-pulse">لا توجد نتائج مسجلة.</div>
       )}
 
       <button
@@ -100,7 +121,6 @@ export default function Results() {
         🏠 {t('results.backHome') || 'العودة للرئيسية'}
       </button>
 
-      {/* كود الأنميشن المخصص */}
       <style dangerouslySetInnerHTML={{__html: `
         @keyframes fade-in-down { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
