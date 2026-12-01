@@ -1,12 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
-import { getSocket } from '../socket';
 
 export default function AdminRoom() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const socketRef = useRef(null);
 
   const [adminData, setAdminData] = useState(null);
   const [students, setStudents] = useState([]);
@@ -22,52 +20,35 @@ export default function AdminRoom() {
     if (!data) { navigate('/admin'); return; }
     setAdminData(data);
 
-    const socket = getSocket();
-    socketRef.current = socket;
-
-    socket.on('admin:studentJoined', (student) => {
-      setStudents(prev => [...prev, student]);
-    });
-
-    socket.on('admin:question', (q) => {
-      setStatus('active');
-      setCurrentQuestion(q);
-      setTimeLeft(q.duration);
-      setLiveStatus({ waiting: students, correct: [], wrong: [] }); 
-      setIsStarting(false); 
-    });
-
-    socket.on('admin:answerSubmitted', (data) => {
-      setLiveStatus(prev => {
-        const s = students.find(std => std.id === data.studentId);
-        if (!s) return prev;
-        const newWaiting = prev.waiting.filter(x => x.id !== s.id);
-        const newCorrect = prev.correct.filter(x => x.id !== s.id);
-        const newWrong = prev.wrong.filter(x => x.id !== s.id);
-        if (data.isCorrect) newCorrect.push({ ...s, answer: data.answer });
-        else newWrong.push({ ...s, answer: data.answer });
-        return { waiting: newWaiting, correct: newCorrect, wrong: newWrong };
+    // جلب الطلاب في البداية
+    fetch(`/api/room/${data.roomId}/status`)
+      .then(res => res.json())
+      .then(res => {
+        if (res.ok && res.liveStatus) {
+          setStudents([...res.liveStatus.waiting, ...res.liveStatus.correct, ...res.liveStatus.wrong]);
+        }
       });
-    });
 
-    socket.on('quiz:ended', ({ results }) => {
-      setStatus('ended');
-      sessionStorage.setItem('finalResults', JSON.stringify(results));
-      navigate('/results');
-    });
+    // Polling لجلب حالة الاختبار كل 3 ثوانٍ
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/room/${data.roomId}/status`);
+        const resData = await res.json();
+        
+        if (resData.ok && resData.status === 'active') {
+          setStatus('active');
+          setCurrentQuestion(resData.currentQuestion);
+          setTimeLeft(resData.timeLeft);
+          setLiveStatus(resData.liveStatus);
+        } else if (resData.status === 'ended') {
+          setStatus('ended');
+          navigate('/results');
+        }
+      } catch (e) {}
+    }, 3000);
 
-    socket.emit('admin:getStudents', { roomId: data.roomId }, (res) => {
-      if (res && res.ok) setStudents(res.students);
-    });
-
-    return () => {
-      socket.off('admin:studentJoined');
-      socket.off('admin:question');
-      socket.off('admin:answerSubmitted');
-      socket.off('quiz:ended');
-      socket.disconnect();
-    };
-  }, [navigate, students]);
+    return () => clearInterval(interval);
+  }, [navigate]);
 
   useEffect(() => {
     let timer;
@@ -83,16 +64,21 @@ export default function AdminRoom() {
     if (isStarting) return;
     setIsStarting(true);
     
-    try {
-      const res = await fetch(`/api/room/${adminData.roomId}/start`, { method: 'POST' });
-      const data = await res.json();
-      if (!res.ok) {
-        alert('خطأ في بدء الاختبار: ' + (data.error || 'فشل الاتصال'));
-        setIsStarting(false);
-      }
-    } catch (e) {
-      alert('السيرفر يستيقظ، يرجى المحاولة بعد 30 ثانية.');
-      setIsStarting(false);
+    // تغيير الحالة فوراً لكي تختفي الشاشة وتظهر الأسئلة بدون انتظار السيرفر
+    setStatus('active');
+    
+    // إرسال الطلب للسيرفر في الخلفية (بدون انتظار الرد)
+    fetch(`/api/room/${adminData.roomId}/start`, { method: 'POST' })
+      .catch(err => console.error('Fetch error:', err));
+  };
+
+  const handleForceNext = async () => {
+    await fetch(`/api/room/${adminData.roomId}/forceNext`, { method: 'POST' }).catch(() => {});
+  };
+
+  const handleEnd = async () => {
+    if(confirm('إنهاء؟')) {
+      await fetch(`/api/room/${adminData.roomId}/end`, { method: 'POST' }).catch(() => {});
     }
   };
 
@@ -130,7 +116,7 @@ export default function AdminRoom() {
             disabled={students.length === 0 || isStarting}
             className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:bg-green-600 transition disabled:opacity-50"
           >
-            {isStarting ? '⏳ جاري البدء...' : `▶️ ${t('admin.startQuiz')}`}
+            {`▶️ ${t('admin.startQuiz')}`}
           </button>
         </div>
       )}
@@ -145,10 +131,10 @@ export default function AdminRoom() {
               ⏱️ {timeLeft}s
             </div>
             <div className="flex gap-2 mt-4 md:mt-0">
-              <button onClick={() => socketRef.current.emit('admin:forceNext', { roomId: adminData.roomId })} className="px-4 py-2 bg-electron-border text-sm rounded-lg hover:bg-gray-700">
+              <button onClick={handleForceNext} className="px-4 py-2 bg-electron-border text-sm rounded-lg hover:bg-gray-700">
                 ⏭️ {t('admin.forceNext')}
               </button>
-              <button onClick={() => { if(confirm('إنهاء؟')) socketRef.current.emit('admin:endQuiz', { roomId: adminData.roomId }); }} className="px-4 py-2 bg-red-500/20 text-red-400 text-sm rounded-lg hover:bg-red-500/30">
+              <button onClick={handleEnd} className="px-4 py-2 bg-red-500/20 text-red-400 text-sm rounded-lg hover:bg-red-500/30">
                 🛑 {t('admin.endQuiz')}
               </button>
             </div>
@@ -186,6 +172,14 @@ export default function AdminRoom() {
               )}
             </div>
           </div>
+        </div>
+      )}
+      
+      {/* حالة الانتقال: يظهر شاشة تحميل بسيطة إذا تغيرت الحالة إلى active ولكن السؤال لم يصل بعد */}
+      {status === 'active' && !currentQuestion && (
+        <div className="flex flex-col items-center justify-center min-h-[80vh]">
+           <div className="w-16 h-16 border-4 border-electron-accent border-t-transparent rounded-full animate-spin mb-4"></div>
+           <p className="text-gray-400">جاري تحضير السؤال الأول...</p>
         </div>
       )}
     </div>
