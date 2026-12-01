@@ -20,17 +20,9 @@ export default function AdminRoom() {
     if (!data) { navigate('/admin'); return; }
     setAdminData(data);
 
-    fetch(`/api/room/${data.roomId}/status`)
-      .then(res => res.json())
-      .then(res => {
-        if (res.ok && res.liveStatus) {
-          setStudents([...res.liveStatus.waiting, ...res.liveStatus.correct, ...res.liveStatus.wrong]);
-        }
-      });
-
     const interval = setInterval(async () => {
       try {
-        // تحديث حالة الاختبار (موجود سابقاً)
+        // جلب حالة الاختبار
         const res = await fetch(`/api/room/${data.roomId}/status`);
         const resData = await res.json();
         
@@ -43,7 +35,7 @@ export default function AdminRoom() {
           setStatus('ended');
           navigate('/results');
         } else {
-          // 🔥 إضافة جديدة: تحديث قائمة الطلاب أثناء فترة الانتظار
+          // تحديث قائمة الطلاب أثناء الانتظار
           const studentsRes = await fetch(`/api/room/${data.roomId}/students`);
           const studentsData = await studentsRes.json();
           if (studentsData.ok) {
@@ -51,7 +43,8 @@ export default function AdminRoom() {
           }
         }
       } catch (e) {}
-    }, 3000); // كل 3 ثوانٍ
+    }, 2000); // كل ثانيتين لتحديث أسرع
+
     return () => clearInterval(interval);
   }, [navigate]);
 
