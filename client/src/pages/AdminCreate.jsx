@@ -10,8 +10,6 @@ export default function AdminCreate() {
   const [loading, setLoading] = useState(false);
   const [defaultZ, setDefaultZ] = useState([]);
   const [allZ, setAllZ] = useState([]);
-  
-  // حالة عدد الأسئلة
   const [questionLimit, setQuestionLimit] = useState('');
 
   useEffect(() => {
@@ -28,7 +26,6 @@ export default function AdminCreate() {
       .then(data => setAllZ(data.map(e => e.z)));
   }, []);
 
-  // تحديث العدد تلقائياً عند تغيير العناصر
   useEffect(() => {
     if (!questionLimit || parseInt(questionLimit) > selected.length) {
       setQuestionLimit(selected.length);
@@ -45,6 +42,8 @@ export default function AdminCreate() {
     setLoading(true);
     
     try {
+      console.log("🟢 بدء إنشاء الغرفة...");
+      
       const res = await fetch('/api/room/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -55,6 +54,7 @@ export default function AdminCreate() {
       });
       
       const data = await res.json();
+      console.log("🟢 استجابة السيرفر:", data);
       
       if (!res.ok) {
         alert('خطأ: ' + (data.error || 'فشل إنشاء الروم'));
@@ -62,16 +62,19 @@ export default function AdminCreate() {
         return;
       }
 
+      console.log("🟢 حفظ البيانات في sessionStorage...");
       sessionStorage.setItem('admin', JSON.stringify({
         roomId: data.roomId,
         code: data.code,
         adminToken: data.adminToken
       }));
       
-      // التعديل هنا: استخدام window.location.href بدلاً من navigate لمنع ضياع الحالة
+      console.log("🟢 الانتقال إلى /admin/room ...");
+      // استخدام window.location.href للانتقال الإجباري
       window.location.href = '/admin/room';
       
     } catch (err) {
+      console.error("🔴 خطأ:", err);
       alert('فشل الاتصال بالسيرفر. السيرفر يستيقظ، يرجى المحاولة بعد 30 ثانية.');
       setLoading(false);
     }
@@ -101,7 +104,6 @@ export default function AdminCreate() {
 
       <PeriodicTable selected={selected} onChange={setSelected} />
 
-      {/* مربع إدخال عدد الأسئلة */}
       <div className="mt-8 bg-electron-card border border-electron-border rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-4 max-w-2xl mx-auto shadow-lg">
         <div>
           <h3 className="text-lg font-bold text-white mb-1">عدد الأسئلة في المسابقة</h3>
