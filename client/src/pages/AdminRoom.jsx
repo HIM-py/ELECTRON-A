@@ -1,12 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
-import { io } from 'socket.io-client';
 
 export default function AdminRoom() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const socketRef = useRef(null);
 
   const [adminData, setAdminData] = useState(null);
   const [students, setStudents] = useState([]);
@@ -18,24 +16,12 @@ export default function AdminRoom() {
   const [isStarting, setIsStarting] = useState(false);
   
   // حالة شاشة الترتيب
-  const [roundResults, setRoundResults] = useState(null);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
 
   useEffect(() => {
     const data = JSON.parse(sessionStorage.getItem('admin'));
     if (!data) { navigate('/admin'); return; }
     setAdminData(data);
-
-    // الاتصال بالسوكيت
-    const socket = io('/', { transports: ['websocket', 'polling'] });
-    socketRef.current = socket;
-
-    socket.on('quiz:roundEnded', ({ results }) => {
-      setRoundResults(results); // عرض شاشة الترتيب
-    });
-
-    socket.on('quiz:question', () => {
-      setRoundResults(null); // إخفاء شاشة الترتيب
-    });
 
     const interval = setInterval(async () => {
       try {
@@ -47,6 +33,7 @@ export default function AdminRoom() {
           setCurrentQuestion(resData.currentQuestion);
           setTimeLeft(resData.timeLeft);
           setLiveStatus(resData.liveStatus);
+          setShowLeaderboard(resData.showLeaderboard || false);
         } else if (resData.status === 'ended') {
           setStatus('ended');
           navigate('/results');
@@ -58,19 +45,16 @@ export default function AdminRoom() {
       } catch (e) {}
     }, 2000);
 
-    return () => {
-      clearInterval(interval);
-      if (socket) socket.disconnect();
-    };
+    return () => clearInterval(interval);
   }, [navigate]);
 
   useEffect(() => {
     let timer;
-    if (status === 'active' && timeLeft > 0 && !roundResults) {
+    if (status === 'active' && timeLeft > 0 && !showLeaderboard) {
       timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
     }
     return () => clearInterval(timer);
-  }, [status, timeLeft, roundResults]);
+  }, [status, timeLeft, showLeaderboard]);
 
   if (!adminData) return null;
 
@@ -80,38 +64,32 @@ export default function AdminRoom() {
     if (isStarting) return;
     setIsStarting(true);
     setStatus('active');
-    fetch(`/api/room/${adminData.roomId}/start`, {
-      method: 'POST',
-      headers: authHeaders
-    }).catch(() => {});
+    fetch(`/api/room/${adminData.roomId}/start`, { method: 'POST', headers: authHeaders }).catch(() => {});
   };
 
   const handleForceNext = async () => {
-    await fetch(`/api/room/${adminData.roomId}/forceNext`, {
-      method: 'POST',
-      headers: authHeaders
-    }).catch(() => {});
+    await fetch(`/api/room/${adminData.roomId}/forceNext`, { method: 'POST', headers: authHeaders }).catch(() => {});
   };
 
   const handleEnd = async () => {
     if (confirm('إنهاء؟')) {
-      await fetch(`/api/room/${adminData.roomId}/end`, {
-        method: 'POST',
-        headers: authHeaders
-      }).catch(() => {});
+      await fetch(`/api/room/${adminData.roomId}/end`, { method: 'POST', headers: authHeaders }).catch(() => {});
     }
   };
+
+  // ترتيب الطلاب حسب النقاط لشاشة الترتيب
+  const allStudents = [...liveStatus.waiting, ...liveStatus.correct, ...liveStatus.wrong].sort((a, b) => b.score - a.score);
 
   return (
     <div className="min-h-screen p-4 md:p-8 max-w-5xl mx-auto relative">
       
-      {/* شاشة الترتيب (تغطي الشاشة) */}
-      {roundResults && (
+      {/* شاشة الترتيب للمعلم */}
+      {showLeaderboard && (
         <div className="absolute inset-0 z-50 bg-electron-bg flex flex-col items-center justify-center p-4 animate-fade-in">
           <h1 className="text-5xl font-black text-electron-accent mb-8 animate-bounce">🏆 الترتيب</h1>
           <div className="w-full max-w-2xl bg-electron-card border border-electron-border rounded-3xl p-6 shadow-2xl">
             <ul className="space-y-3">
-              {roundResults.slice(0, 5).map((s, idx) => (
+              {allStudents.slice(0, 5).map((s, idx) => (
                 <li key={s.id} className={`flex justify-between items-center p-4 rounded-xl ${idx === 0 ? 'bg-yellow-500/20 border border-yellow-500' : idx === 1 ? 'bg-gray-400/20 border border-gray-400' : idx === 2 ? 'bg-orange-500/20 border border-orange-500' : 'bg-electron-bg'}`}>
                   <div className="flex items-center gap-4">
                     <span className="text-2xl font-black text-gray-400">#{idx + 1}</span>
@@ -120,13 +98,14 @@ export default function AdminRoom() {
                   <span className="text-2xl font-black text-electron-accent">{s.score} <span className="text-sm font-normal text-gray-400">pts</span></span>
                 </li>
               ))}
+              {allStudents.length === 0 && <p className="text-center text-gray-500">لا يوجد لاعبون</p>}
             </ul>
           </div>
           <p className="text-gray-400 mt-8 animate-pulse text-lg">جاري تحضير السؤال التالي...</p>
         </div>
       )}
 
-      {status === 'waiting' && !roundResults && (
+      {status === 'waiting' && !showLeaderboard && (
         <div className="flex flex-col items-center justify-center min-h-[80vh]">
           <h2 className="text-gray-400 mb-4">{t('admin.roomCode')}</h2>
           <div className="text-7xl md:text-9xl font-black text-electron-accent tracking-widest mb-6 font-mono" dir="ltr">
@@ -153,17 +132,13 @@ export default function AdminRoom() {
             )}
           </div>
 
-          <button
-            onClick={handleStart}
-            disabled={students.length === 0 || isStarting}
-            className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:bg-green-600 transition disabled:opacity-50"
-          >
+          <button onClick={handleStart} disabled={students.length === 0 || isStarting} className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:bg-green-600 transition disabled:opacity-50">
             {`▶️ ${t('admin.startQuiz')}`}
           </button>
         </div>
       )}
 
-      {status === 'active' && currentQuestion && !roundResults && (
+      {status === 'active' && currentQuestion && !showLeaderboard && (
         <div>
           <div className="flex flex-col md:flex-row justify-between items-center bg-electron-card border border-electron-border rounded-2xl p-6 mb-6">
             <div className="text-xl font-bold mb-4 md:mb-0">
@@ -173,12 +148,8 @@ export default function AdminRoom() {
               ⏱️ {timeLeft}s
             </div>
             <div className="flex gap-2 mt-4 md:mt-0">
-              <button onClick={handleForceNext} className="px-4 py-2 bg-electron-border text-sm rounded-lg hover:bg-gray-700">
-                ⏭️ {t('admin.forceNext')}
-              </button>
-              <button onClick={handleEnd} className="px-4 py-2 bg-red-500/20 text-red-400 text-sm rounded-lg hover:bg-red-500/30">
-                🛑 {t('admin.endQuiz')}
-              </button>
+              <button onClick={handleForceNext} className="px-4 py-2 bg-electron-border text-sm rounded-lg hover:bg-gray-700">⏭️ {t('admin.forceNext')}</button>
+              <button onClick={handleEnd} className="px-4 py-2 bg-red-500/20 text-red-400 text-sm rounded-lg hover:bg-red-500/30">🛑 {t('admin.endQuiz')}</button>
             </div>
           </div>
 
@@ -209,9 +180,7 @@ export default function AdminRoom() {
                       <span className="font-bold">{s.name}</span>
                       <div className="flex items-center gap-3">
                         {activeTab !== 'waiting' && <span className="font-mono text-xs text-gray-400 truncate max-w-[150px]" dir="ltr">{s.answer}</span>}
-                        <span className="bg-electron-accent/20 text-electron-accent px-2 py-1 rounded text-xs font-bold" dir="ltr">
-                          {s.score || 0} pts
-                        </span>
+                        <span className="bg-electron-accent/20 text-electron-accent px-2 py-1 rounded text-xs font-bold" dir="ltr">{s.score || 0} pts</span>
                       </div>
                     </div>
                   ))}
@@ -222,7 +191,7 @@ export default function AdminRoom() {
         </div>
       )}
       
-      {status === 'active' && !currentQuestion && !roundResults && (
+      {status === 'active' && !currentQuestion && !showLeaderboard && (
         <div className="flex flex-col items-center justify-center min-h-[80vh]">
            <div className="w-16 h-16 border-4 border-electron-accent border-t-transparent rounded-full animate-spin mb-4"></div>
            <p className="text-gray-400">جاري تحضير السؤال الأول...</p>
