@@ -49,12 +49,18 @@ function buildQuestions(zList) {
   }));
 }
 
+function calculatePoints(isCorrectAnswer, timeLeft) {
+  if (!isCorrectAnswer) return 0;
+  const basePoints = 100;
+  const timeBonus = Math.round((timeLeft / QUESTION_DURATION) * 50);
+  return basePoints + timeBonus;
+}
+
 const adminSockets = new Map();   
 const roomTimers = new Map();     
 const roomQuestions = new Map();  
 const submittedAnswers = new Map(); 
 
-// ============ Admin Auth Middleware ============
 async function verifyAdmin(req, res, next) {
   try {
     const token = req.headers['x-admin-token'];
@@ -63,10 +69,7 @@ async function verifyAdmin(req, res, next) {
     const roomId = req.params.roomId;
     if (!roomId) return res.status(400).json({ error: 'room_id_required' });
 
-    const { rows } = await pool.query(
-      'SELECT admin_token FROM rooms WHERE id = $1',
-      [roomId]
-    );
+    const { rows } = await pool.query('SELECT admin_token FROM rooms WHERE id = $1', [roomId]);
     if (rows.length === 0) return res.status(404).json({ error: 'room_not_found' });
 
     const stored = rows[0].admin_token;
@@ -84,8 +87,6 @@ async function verifyAdmin(req, res, next) {
     res.status(500).json({ error: 'server_error' });
   }
 }
-
-// ============ REST Routes ============
 
 app.get('/api/elements', (req, res) => {
   res.json(ELEMENTS.map(e => ({ z: e.z, symbol: e.symbol, ar: e.ar, en: e.en })));
@@ -172,10 +173,7 @@ app.get('/api/room/:roomId/status', async (req, res) => {
     const elapsed = Math.floor((Date.now() - new Date(room.question_started_at).getTime()) / 1000);
     const timeLeft = Math.max(0, QUESTION_DURATION - elapsed);
 
-    const { rows: students } = await pool.query(
-      'SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY joined_at',
-      [roomId]
-    );
+    const { rows: students } = await pool.query('SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY joined_at', [roomId]);
     const { rows: answers } = await pool.query(
       `SELECT a.student_id, a.is_correct FROM answers a JOIN students s ON s.id = a.student_id WHERE s.room_id = $1 AND a.question_index = $2`,
       [roomId, cur]
@@ -193,8 +191,7 @@ app.get('/api/room/:roomId/status', async (req, res) => {
       status: 'active',
       currentQuestion: {
         index: cur, total: questions.length,
-        z: q.z, symbol: q.symbol,
-        name_ar: q.name_ar, name_en: q.name_en,
+        z: q.z, symbol: q.symbol, name_ar: q.name_ar, name_en: q.name_en,
         answer: q.answer, duration: QUESTION_DURATION
       },
       timeLeft,
@@ -229,10 +226,7 @@ app.post('/api/room/:roomId/end', verifyAdmin, async (req, res) => {
 
 app.get('/api/room/:roomId/students', async (req, res) => {
   try {
-    const { rows } = await pool.query(
-      'SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY joined_at',
-      [req.params.roomId]
-    );
+    const { rows } = await pool.query('SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY joined_at', [req.params.roomId]);
     res.json({ ok: true, students: rows });
   } catch (e) {
     res.status(500).json({ error: 'server_error' });
@@ -273,10 +267,7 @@ app.get('/api/student/:studentId/status', async (req, res) => {
     if (studentRows.length === 0) return res.status(404).json({ ok: false });
     const roomId = studentRows[0].room_id;
 
-    const { rows: roomRows } = await pool.query(
-      'SELECT current_question, questions, status, question_started_at FROM rooms WHERE id = $1',
-      [roomId]
-    );
+    const { rows: roomRows } = await pool.query('SELECT current_question, questions, status, question_started_at FROM rooms WHERE id = $1', [roomId]);
     if (roomRows.length === 0) return res.status(404).json({ ok: false });
 
     const room = roomRows[0];
@@ -289,10 +280,7 @@ app.get('/api/student/:studentId/status', async (req, res) => {
     const elapsed = Math.floor((Date.now() - new Date(room.question_started_at).getTime()) / 1000);
     const timeLeft = Math.max(0, QUESTION_DURATION - elapsed);
 
-    const { rows: ansRows } = await pool.query(
-      'SELECT answer, is_correct FROM answers WHERE student_id = $1 AND question_index = $2',
-      [studentId, cur]
-    );
+    const { rows: ansRows } = await pool.query('SELECT answer, is_correct FROM answers WHERE student_id = $1 AND question_index = $2', [studentId, cur]);
     const hasAnswered = ansRows.length > 0;
     const answerResult = hasAnswered ? { answer: ansRows[0].answer, isCorrect: ansRows[0].is_correct } : null;
 
@@ -323,22 +311,26 @@ app.post('/api/student/:studentId/answer', async (req, res) => {
     if (studentRows.length === 0) return res.status(404).json({ ok: false });
     const roomId = studentRows[0].room_id;
 
-    const { rows: roomRows } = await pool.query('SELECT questions FROM rooms WHERE id = $1', [roomId]);
+    const { rows: roomRows } = await pool.query('SELECT questions, question_started_at FROM rooms WHERE id = $1', [roomId]);
     const questions = roomRows[0].questions;
+    const startedAt = roomRows[0].question_started_at;
     const correctAnswer = questions[questionIndex].answer;
 
     const correct = isCorrect(answer, correctAnswer);
+    const elapsed = Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000);
+    const timeLeft = Math.max(0, QUESTION_DURATION - elapsed);
+    const points = calculatePoints(correct, timeLeft);
 
     await pool.query(
       `INSERT INTO answers (student_id, question_index, answer, is_correct) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
       [studentId, questionIndex, answer, correct]
     );
 
-    if (correct) {
-      await pool.query('UPDATE students SET score = score + 1 WHERE id = $1', [studentId]);
+    if (points > 0) {
+      await pool.query('UPDATE students SET score = score + $1 WHERE id = $2', [points, studentId]);
     }
 
-    res.json({ ok: true, isCorrect: correct });
+    res.json({ ok: true, isCorrect: correct, pointsEarned: points });
   } catch (e) {
     res.status(500).json({ error: 'server_error' });
   }
@@ -354,7 +346,6 @@ app.get('/api/room/:code', async (req, res) => {
   }
 });
 
-// ============ Socket.io ============
 io.on('connection', (socket) => {
   socket.on('student:join', async ({ code, name }, cb) => {
     try {
@@ -366,10 +357,7 @@ io.on('connection', (socket) => {
       const { rows: exist } = await pool.query('SELECT id FROM students WHERE room_id = $1 AND LOWER(name) = LOWER($2)', [room.id, name.trim()]);
       if (exist.length > 0) return cb({ ok: false, error: 'name_taken' });
 
-      const { rows: inserted } = await pool.query(
-        `INSERT INTO students (room_id, name, socket_id) VALUES ($1, $2, $3) RETURNING id, name, score`,
-        [room.id, name.trim(), socket.id]
-      );
+      const { rows: inserted } = await pool.query(`INSERT INTO students (room_id, name, socket_id) VALUES ($1, $2, $3) RETURNING id, name, score`, [room.id, name.trim(), socket.id]);
       const student = inserted[0];
 
       socket.join(`room:${room.id}`);
@@ -377,9 +365,7 @@ io.on('connection', (socket) => {
       socket.data.roomId = room.id;
 
       const adminSockId = adminSockets.get(room.id);
-      if (adminSockId) {
-        io.to(adminSockId).emit('admin:studentJoined', { id: student.id, name: student.name, score: student.score });
-      }
+      if (adminSockId) io.to(adminSockId).emit('admin:studentJoined', { id: student.id, name: student.name, score: student.score });
 
       cb({ ok: true, studentId: student.id, roomId: room.id, status: room.status });
     } catch (e) {
@@ -400,24 +386,25 @@ io.on('connection', (socket) => {
       const questions = roomQuestions.get(roomId);
       if (!questions || !questions[questionIndex]) return cb({ ok: false, error: 'invalid_question' });
 
-      const correct = isCorrect(answer, questions[questionIndex].answer);
-      await pool.query(
-        `INSERT INTO answers (student_id, question_index, answer, is_correct) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
-        [studentId, questionIndex, answer || '', correct]
-      );
+      const { rows: roomRows } = await pool.query('SELECT question_started_at FROM rooms WHERE id = $1', [roomId]);
+      const startedAt = roomRows[0]?.question_started_at;
 
-      if (correct) await pool.query('UPDATE students SET score = score + 1 WHERE id = $1', [studentId]);
+      const correct = isCorrect(answer, questions[questionIndex].answer);
+      const elapsed = Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000);
+      const timeLeft = Math.max(0, QUESTION_DURATION - elapsed);
+      const points = calculatePoints(correct, timeLeft);
+
+      await pool.query(`INSERT INTO answers (student_id, question_index, answer, is_correct) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [studentId, questionIndex, answer || '', correct]);
+      if (points > 0) await pool.query('UPDATE students SET score = score + $1 WHERE id = $2', [points, studentId]);
+      
       set.add(questionIndex);
       submittedAnswers.set(roomId, roomMap);
 
       const { rows: sRows } = await pool.query('SELECT name, score FROM students WHERE id = $1', [studentId]);
       const adminSockId = adminSockets.get(roomId);
-      if (adminSockId) {
-        io.to(adminSockId).emit('admin:answerSubmitted', {
-          studentId, name: sRows[0]?.name || '', questionIndex, isCorrect: correct, answer: answer || ''
-        });
-      }
-      cb({ ok: true, isCorrect: correct });
+      if (adminSockId) io.to(adminSockId).emit('admin:answerSubmitted', { studentId, name: sRows[0]?.name || '', questionIndex, isCorrect: correct, answer: answer || '' });
+      
+      cb({ ok: true, isCorrect: correct, pointsEarned: points });
     } catch (e) {
       cb({ ok: false, error: 'server_error' });
     }
@@ -456,17 +443,30 @@ async function advanceQuestion(roomId, forced) {
 
     io.to(`admin:${roomId}`).emit('admin:questionClosed', { questionIndex: cur, forced: !!forced });
 
+    const results = await getResults(roomId);
+
     if (next >= questions.length) {
       await pool.query("UPDATE rooms SET status = 'ended' WHERE id = $1", [roomId]);
-      const results = await getResults(roomId);
       io.to(`room:${roomId}`).emit('quiz:ended', { results });
       io.to(`admin:${roomId}`).emit('quiz:ended', { results });
       return;
     }
 
-    await pool.query(`UPDATE rooms SET current_question = $1, question_started_at = NOW() WHERE id = $2`, [next, roomId]);
-    sendQuestion(roomId, next);
-    startQuestionTimer(roomId, next);
+    // إرسال حدث شاشة الترتيب للجميع
+    io.to(`room:${roomId}`).emit('quiz:roundEnded', { results });
+    io.to(`admin:${roomId}`).emit('quiz:roundEnded', { results });
+
+    // الانتظار 5 ثوانٍ قبل السؤال التالي
+    setTimeout(async () => {
+      try {
+        await pool.query(`UPDATE rooms SET current_question = $1, question_started_at = NOW() WHERE id = $2`, [next, roomId]);
+        sendQuestion(roomId, next);
+        startQuestionTimer(roomId, next);
+      } catch (err) {
+        console.error(err);
+      }
+    }, 5000); 
+
   } catch (e) {
     console.error(e);
   }
