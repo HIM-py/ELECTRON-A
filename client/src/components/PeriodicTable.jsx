@@ -20,7 +20,7 @@ export default function PeriodicTable({ selected, onChange }) {
   const { t } = useI18n();
   const [elements, setElements] = useState([]);
   const [loading, setLoading] = useState(true);
-  const containerRef = useRef(null); // مرجع الحاوية للرفع
+  const containerRef = useRef(null);
 
   useEffect(() => {
     setElements(ELEMENTS);
@@ -28,9 +28,8 @@ export default function PeriodicTable({ selected, onChange }) {
   }, []);
 
   const scrollToTop = () => {
-    if (containerRef.current) {
-      containerRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    // التمرير لأعلى نافذة المتصفح
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const toggleElement = (z) => {
@@ -51,7 +50,7 @@ export default function PeriodicTable({ selected, onChange }) {
       const newSelected = new Set([...selected, ...catElements]);
       onChange(Array.from(newSelected));
     }
-    scrollToTop(); // رفع الصفحة عند الضغط على المجموعة
+    scrollToTop();
   };
 
   const togglePeriod = (period) => {
@@ -69,7 +68,7 @@ export default function PeriodicTable({ selected, onChange }) {
       const newSelected = new Set([...selected, ...periodElements]);
       onChange(Array.from(newSelected));
     }
-    scrollToTop(); // رفع الصفحة عند الضغط على رقم الدورة
+    scrollToTop();
   };
 
   if (loading) return <div className="text-center py-10 text-gray-500">Loading...</div>;
