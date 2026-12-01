@@ -22,7 +22,6 @@ export default function AdminRoom() {
 
     const interval = setInterval(async () => {
       try {
-        // جلب حالة الاختبار
         const res = await fetch(`/api/room/${data.roomId}/status`);
         const resData = await res.json();
         
@@ -35,7 +34,6 @@ export default function AdminRoom() {
           setStatus('ended');
           navigate('/results');
         } else {
-          // تحديث قائمة الطلاب أثناء الانتظار
           const studentsRes = await fetch(`/api/room/${data.roomId}/students`);
           const studentsData = await studentsRes.json();
           if (studentsData.ok) {
@@ -43,7 +41,7 @@ export default function AdminRoom() {
           }
         }
       } catch (e) {}
-    }, 2000); // كل ثانيتين لتحديث أسرع
+    }, 2000);
 
     return () => clearInterval(interval);
   }, [navigate]);
@@ -58,20 +56,31 @@ export default function AdminRoom() {
 
   if (!adminData) return null;
 
+  const authHeaders = { 'x-admin-token': adminData.adminToken || '' };
+
   const handleStart = async () => {
     if (isStarting) return;
     setIsStarting(true);
-    setStatus('active'); // تغيير فوري للواجهة
-    fetch(`/api/room/${adminData.roomId}/start`, { method: 'POST' }).catch(() => {});
+    setStatus('active');
+    fetch(`/api/room/${adminData.roomId}/start`, {
+      method: 'POST',
+      headers: authHeaders
+    }).catch(() => {});
   };
 
   const handleForceNext = async () => {
-    await fetch(`/api/room/${adminData.roomId}/forceNext`, { method: 'POST' }).catch(() => {});
+    await fetch(`/api/room/${adminData.roomId}/forceNext`, {
+      method: 'POST',
+      headers: authHeaders
+    }).catch(() => {});
   };
 
   const handleEnd = async () => {
-    if(confirm('إنهاء؟')) {
-      await fetch(`/api/room/${adminData.roomId}/end`, { method: 'POST' }).catch(() => {});
+    if (confirm('إنهاء؟')) {
+      await fetch(`/api/room/${adminData.roomId}/end`, {
+        method: 'POST',
+        headers: authHeaders
+      }).catch(() => {});
     }
   };
 
