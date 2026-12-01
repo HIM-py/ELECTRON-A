@@ -18,7 +18,6 @@ app.use(cors());
 app.use(express.json());
 
 const QUESTION_DURATION = 45;
-const LEADERBOARD_DURATION = 3500; // 3.5 ثواني
 
 // متغيرات لحفظ حالة عرض الترتيب
 const roomLeaderboardState = new Map(); // roomId -> boolean
@@ -33,10 +32,15 @@ function shuffle(arr) {
   }
   return a;
 }
-function buildQuestions(zList) {
+
+// دالة بناء الأسئلة مع إضافة خيار الحد الأقصى
+function buildQuestions(zList, limit) {
   const selected = ELEMENTS.filter(el => zList.includes(el.z));
-  return shuffle(selected).map(el => ({ z: el.z, symbol: el.symbol, name_ar: el.ar, name_en: el.en, answer: el.answer }));
+  const shuffled = shuffle(selected).map(el => ({ z: el.z, symbol: el.symbol, name_ar: el.ar, name_en: el.en, answer: el.answer }));
+  // إذا تم تحديد عدد أسئلة، نقص القائمة
+  return limit && limit < shuffled.length ? shuffled.slice(0, limit) : shuffled;
 }
+
 function calculatePoints(isCorrectAnswer, timeLeft) {
   if (!isCorrectAnswer) return 0;
   return 100 + Math.round((timeLeft / QUESTION_DURATION) * 50);
@@ -70,9 +74,12 @@ app.get('/api/default-selection', (req, res) => res.json({ zList: DEFAULT_Z }));
 
 app.post('/api/room/create', async (req, res) => {
   try {
-    const { zList } = req.body;
+    const { zList, questionLimit } = req.body; // استقبال questionLimit
     if (!Array.isArray(zList) || zList.length === 0) return res.status(400).json({ error: 'no_elements_selected' });
-    const questions = buildQuestions(zList);
+    
+    // تمرير questionLimit للدالة
+    const questions = buildQuestions(zList, questionLimit ? parseInt(questionLimit) : null);
+    
     let code;
     for (let i = 0; i < 10; i++) {
       const candidate = generateCode();
@@ -88,7 +95,7 @@ app.post('/api/room/create', async (req, res) => {
     roomQuestions.set(room.id, questions);
     submittedAnswers.set(room.id, new Map());
     res.json({ ok: true, roomId: room.id, code: room.code, adminToken });
-  } catch (e) { res.status(500).json({ error: 'server_error' }); }
+  } catch (e) { console.error(e); res.status(500).json({ error: 'server_error' }); }
 });
 
 app.post('/api/room/:roomId/start', verifyAdmin, async (req, res) => {
@@ -146,9 +153,7 @@ app.get('/api/room/:roomId/status', async (req, res) => {
 
 app.post('/api/room/:roomId/forceNext', verifyAdmin, async (req, res) => {
   try {
-    // نرسل الرد فوراً لمنع تعليق الزر
-    res.json({ ok: true });
-    // نستدعي دالة الانتقال في الخلفية
+    res.json({ ok: true }); // رد فوري
     advanceQuestion(req.params.roomId, true);
   } catch (e) { res.status(500).json({ error: 'server_error' }); }
 });
@@ -268,7 +273,6 @@ async function advanceQuestion(roomId, forced) {
     const questions = roomQuestions.get(roomId) || rows[0].questions;
     const next = cur + 1;
 
-    // إظهار شاشة الترتيب
     roomLeaderboardState.set(parseInt(roomId), true);
 
     if (next >= questions.length) {
@@ -277,7 +281,6 @@ async function advanceQuestion(roomId, forced) {
       return;
     }
 
-    // الانتظار 5 ثوانٍ قبل الانتقال
     setTimeout(async () => {
       try {
         roomLeaderboardState.set(parseInt(roomId), false);
@@ -285,7 +288,7 @@ async function advanceQuestion(roomId, forced) {
         sendQuestion(roomId, next);
         startQuestionTimer(roomId, next);
       } catch (err) { console.error(err); }
-    }, 5000); 
+    }, 3500); // 3.5 ثواني للاستراحة
 
   } catch (e) { console.error(e); }
 }
