@@ -43,7 +43,11 @@ export default function AdminCreate() {
         return;
       }
 
-      sessionStorage.setItem('admin', JSON.stringify({ roomId: data.roomId, code: data.code }));
+      sessionStorage.setItem('admin', JSON.stringify({
+        roomId: data.roomId,
+        code: data.code,
+        adminToken: data.adminToken
+      }));
       navigate('/admin/room');
     } catch (err) {
       alert('فشل الاتصال بالسيرفر. السيرفر يستيقظ، يرجى المحاولة بعد 30 ثانية.');
