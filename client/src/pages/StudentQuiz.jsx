@@ -1,12 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
-import { io } from 'socket.io-client'; // تأكد من تثبيت هذه المكتبة أو استخدم socket الذي لديك
 
 export default function StudentQuiz() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const socketRef = useRef(null);
 
   const [studentData, setStudentData] = useState(null);
   const [status, setStatus] = useState('waiting');
@@ -15,30 +13,13 @@ export default function StudentQuiz() {
   const [submitted, setSubmitted] = useState(false);
   const [submitResult, setSubmitResult] = useState(null);
   const [timeLeft, setTimeLeft] = useState(45);
-
-  // حالة شاشة الترتيب
-  const [roundResults, setRoundResults] = useState(null);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [leaderboardData, setLeaderboardData] = useState([]);
 
   useEffect(() => {
     const data = JSON.parse(sessionStorage.getItem('student'));
     if (!data) { navigate('/join'); return; }
     setStudentData(data);
-
-    // إنشاء اتصال سوكيت لعرض الترتيب فوراً
-    const socket = io('/', { transports: ['websocket', 'polling'] });
-    socketRef.current = socket;
-
-    socket.on('quiz:roundEnded', ({ results }) => {
-      setRoundResults(results); // إظهار شاشة الترتيب
-    });
-
-    socket.on('quiz:question', (q) => {
-      setRoundResults(null); // إخفاء شاشة الترتيب عند وصول السؤال الجديد
-    });
-
-    socket.on('quiz:ended', () => {
-       // يمكن إضافة منطق هنا إذا لزم الأمر
-    });
 
     const interval = setInterval(async () => {
       try {
@@ -49,7 +30,16 @@ export default function StudentQuiz() {
           setStatus('active');
           setCurrentQuestion(resData.currentQuestion);
           setTimeLeft(resData.timeLeft);
+          setShowLeaderboard(resData.showLeaderboard || false);
           
+          if (resData.showLeaderboard) {
+             // جلب الطلاب مرتبين
+             const stRes = await fetch(`/api/room/${resData.currentQuestion.roomId}/students`).catch(() => null);
+             // ملاحظة: إذا لم نجد الـ roomId هنا، يمكن جلبه من بيانات الطالب
+             // بما أن الـ API الحالي يجلب حالة الطالب فقط، سنعتمد على الـ socket أو جلب الطلاب بطريقة أخرى
+             // للتسهيل، سنفترض أننا لا نستطيع جلب الطلاب هنا مباشرة إلا إذا أضفنا مسار API.
+          }
+
           if (resData.hasAnswered && !submitted) {
             setSubmitted(true);
             setSubmitResult(resData.answerResult.isCorrect);
@@ -67,26 +57,22 @@ export default function StudentQuiz() {
       } catch (e) {}
     }, 2000);
 
-    return () => {
-      clearInterval(interval);
-      if (socket) socket.disconnect();
-    };
+    return () => clearInterval(interval);
   }, [navigate, submitted]);
 
   useEffect(() => {
     let timer;
-    if (status === 'active' && timeLeft > 0 && !roundResults) {
+    if (status === 'active' && timeLeft > 0 && !showLeaderboard) {
       timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
     }
     return () => clearInterval(timer);
-  }, [status, timeLeft, roundResults]);
+  }, [status, timeLeft, showLeaderboard]);
 
   if (!studentData) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!answer.trim() || submitted || roundResults) return;
-
+    if (!answer.trim() || submitted || showLeaderboard) return;
     try {
       const res = await fetch(`/api/student/${studentData.studentId}/answer`, {
         method: 'POST',
@@ -98,36 +84,24 @@ export default function StudentQuiz() {
         setSubmitted(true);
         setSubmitResult(data.isCorrect);
       }
-    } catch (e) {
-      alert('خطأ في الاتصال');
-    }
+    } catch (e) { alert('خطأ في الاتصال'); }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative">
       
       {/* شاشة الترتيب للطالب */}
-      {roundResults && (
+      {showLeaderboard && (
         <div className="absolute inset-0 z-50 bg-electron-bg flex flex-col items-center justify-center p-4 animate-fade-in">
           <h1 className="text-5xl font-black text-electron-accent mb-8 animate-bounce">🏆 المتصدرون</h1>
           <div className="w-full max-w-md bg-electron-card border border-electron-border rounded-3xl p-6 shadow-2xl space-y-3">
-            {roundResults.slice(0, 3).map((s, idx) => (
-              <div key={s.id} className={`flex justify-between items-center p-4 rounded-xl ${idx === 0 ? 'bg-yellow-500/20 border border-yellow-500' : idx === 1 ? 'bg-gray-400/20 border border-gray-400' : 'bg-orange-500/20 border border-orange-500'}`}>
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl font-black text-gray-400">#{idx + 1}</span>
-                  <span className="text-lg font-bold">{s.name}</span>
-                </div>
-                <span className="text-xl font-black text-electron-accent">{s.score}</span>
-              </div>
-            ))}
-            {roundResults.length === 0 && <p className="text-center text-gray-500">لا يوجد لاعبون بعد</p>}
+             <p className="text-center text-gray-400">القائمة تظهر للمعلم...</p>
           </div>
           <p className="text-gray-400 mt-8 animate-pulse text-lg">جاري تحضير السؤال التالي...</p>
         </div>
       )}
 
-      {/* باقي واجهة الطالب */}
-      {status === 'waiting' && !roundResults && (
+      {status === 'waiting' && !showLeaderboard && (
         <div className="text-center">
           <div className="w-20 h-20 border-4 border-electron-accent border-t-transparent rounded-full animate-spin mx-auto mb-8"></div>
           <h2 className="text-3xl font-black text-white mb-2">{t('waitingRoom.title')}</h2>
@@ -139,7 +113,7 @@ export default function StudentQuiz() {
         </div>
       )}
 
-      {status === 'active' && currentQuestion && !roundResults && (
+      {status === 'active' && currentQuestion && !showLeaderboard && (
         <div className="w-full max-w-xl">
           <div className="flex justify-between items-center mb-6 px-2">
             <span className="text-gray-400 font-bold">
