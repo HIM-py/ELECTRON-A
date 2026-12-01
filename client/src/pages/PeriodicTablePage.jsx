@@ -11,7 +11,6 @@ export default function PeriodicTablePage() {
   const [showInfo, setShowInfo] = useState(false);
   const [dummySelected, setDummySelected] = useState([]);
 
-  // معلومات عامة عن العنصر (يمكنك تعديلها أو جلبها من API لاحقاً)
   const getElementInfo = (el) => {
     const infoMap = {
       H: 'يستخدم في صناعة الأمونيا، وتكرير النفط، وكوقود للصواريخ.',
@@ -21,7 +20,6 @@ export default function PeriodicTablePage() {
       O: 'ضروري للتنفس والاحتراق، ويستخدم في المستشفيات.',
       Fe: 'أكثر المعادن استخداماً، في البناء والسيارات والصلب.',
       Au: 'يستخدم في المجوهرات، والإلكترونيات، والاستثمار.',
-      // يمكنك إضافة المزيد هنا
     };
     if (lang === 'ar') return infoMap[el.symbol] || `معلومات عن ${el.ar} غير متوفرة حالياً.`;
     return `Information about ${el.en} is not available yet.`;
@@ -38,15 +36,16 @@ export default function PeriodicTablePage() {
         <PeriodicTable 
           selected={dummySelected} 
           onChange={(z) => {
-            if (z.length > dummySelected.length) {
-              const newZ = z.find(id => !dummySelected.includes(id));
-              if (newZ) {
-                const el = ELEMENTS.find(e => e.z === newZ);
-                if (el) {
-                  setSelectedEl(el);
-                  setDummySelected([]); // نصفر التحديد لكي لا يبقى أخضر
-                }
+            // الحل هنا: إذا كانت المصفوفة تحتوي على عنصر واحد فقط، افتح النافذة
+            if (z.length === 1) {
+              const el = ELEMENTS.find(e => e.z === z[0]);
+              if (el) {
+                setSelectedEl(el);
+                setDummySelected([]); // إفراغ التحديد
               }
+            } else {
+              // إذا تم تحديد مجموعة كاملة، نصفر المصفوفة فقط لكي لا يبقى أخضر
+              setDummySelected([]);
             }
           }} 
         />
