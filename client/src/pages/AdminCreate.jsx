@@ -67,7 +67,10 @@ export default function AdminCreate() {
         code: data.code,
         adminToken: data.adminToken
       }));
-      navigate('/admin/room');
+      
+      // التعديل هنا: استخدام window.location.href بدلاً من navigate لمنع ضياع الحالة
+      window.location.href = '/admin/room';
+      
     } catch (err) {
       alert('فشل الاتصال بالسيرفر. السيرفر يستيقظ، يرجى المحاولة بعد 30 ثانية.');
       setLoading(false);
