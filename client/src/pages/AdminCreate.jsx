@@ -103,9 +103,10 @@ export default function AdminCreate() {
 
       <div className="mt-8 bg-electron-card border border-electron-border rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 max-w-3xl mx-auto shadow-lg">
         
+        {/* عدد الأسئلة */}
         <div className="flex flex-col items-center gap-2 w-full md:w-1/2">
-          <h3 className="text-lg font-bold text-white">عدد الأسئلة في المسابقة</h3>
-          <p className="text-sm text-gray-400 mb-2">لديك {selected.length} عنصر مختار.</p>
+          <h3 className="text-lg font-bold text-white">{t('admin.questionsCount')}</h3>
+          <p className="text-sm text-gray-400 mb-2">{t('admin.questionsCountDesc', { n: selected.length })}</p>
           <div className="flex items-center gap-3">
             <input 
               type="number" 
@@ -115,13 +116,14 @@ export default function AdminCreate() {
               onChange={(e) => setQuestionLimit(e.target.value)}
               className="w-24 px-4 py-3 rounded-xl bg-electron-bg border-2 border-electron-border text-center text-xl font-bold text-electron-accent focus:border-electron-accent outline-none"
             />
-            <span className="text-gray-400 font-bold">سؤال</span>
+            <span className="text-gray-400 font-bold">{t('admin.questionWord')}</span>
           </div>
         </div>
 
+        {/* وقت السؤال */}
         <div className="flex flex-col items-center gap-2 w-full md:w-1/2 border-t md:border-t-0 md:border-r border-electron-border pt-4 md:pt-0 md:pr-4">
-          <h3 className="text-lg font-bold text-white">وقت السؤال (بالثواني)</h3>
-          <p className="text-sm text-gray-400 mb-2">كم ثانية يمتلك الطالب للإجابة؟</p>
+          <h3 className="text-lg font-bold text-white">{t('admin.questionTime')}</h3>
+          <p className="text-sm text-gray-400 mb-2">{t('admin.questionTimeDesc')}</p>
           <div className="flex items-center gap-3">
             <input 
               type="number" 
@@ -131,7 +133,7 @@ export default function AdminCreate() {
               onChange={(e) => setTimeLimit(e.target.value)}
               className="w-24 px-4 py-3 rounded-xl bg-electron-bg border-2 border-electron-border text-center text-xl font-bold text-blue-400 focus:border-blue-400 outline-none"
             />
-            <span className="text-gray-400 font-bold">ثانية</span>
+            <span className="text-gray-400 font-bold">{t('admin.secondWord')}</span>
           </div>
         </div>
       </div>
@@ -143,7 +145,7 @@ export default function AdminCreate() {
           disabled={loading || selected.length === 0} 
           className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:scale-105 transition-transform disabled:opacity-50 shadow-lg shadow-green-500/20"
         >
-          {loading ? '⏳ جاري الإنشاء...' : `🚀 ${t('admin.createBtn')} (${selected.length})`}
+          {loading ? '⏳ ...' : `🚀 ${t('admin.createBtn')} (${selected.length})`}
         </button>
       </div>
     </div>
