@@ -61,8 +61,7 @@ export default function AdminRoom() {
             setShowLeaderboard(statData.showLeaderboard || false);
           } else if (statData.status === 'ended') {
             setStatus('ended');
-            // التوجيه المباشر لصفحة النتائج فوراً بدلاً من الشاشة الوسيطة
-            navigate('/results'); 
+            navigate('/results'); // التوجيه المباشر
           }
         }
       } catch (e) {
@@ -117,7 +116,6 @@ export default function AdminRoom() {
     return <div className="min-h-screen flex items-center justify-center text-white">⏳ جاري تحميل الغرفة...</div>;
   }
 
-  // حذف شاشة النهاية الوسيطة، والانتقال مباشرة إلى الواجهة الرئيسية للتحكم
   return (
     <div className="min-h-screen p-4 md:p-8 max-w-6xl mx-auto relative overflow-hidden">
       
@@ -195,34 +193,4 @@ export default function AdminRoom() {
               {t('admin.correctAnswer')}: {currentQuestion.answer}
             </div>
             <p className="text-gray-400 mb-6 text-lg">{t('quiz.questionTitle')}</p>
-            <div className="text-8xl font-black text-white mb-4">{currentQuestion.symbol}</div>
-            <div className="text-3xl text-electron-accent font-bold">
-              {lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-electron-card border border-electron-border rounded-2xl p-6">
-              <h3 className="text-xl font-bold text-gray-400 mb-4">⏳ {t('admin.waiting')} ({liveStatus.waiting.length})</h3>
-              <div className="flex flex-wrap gap-2">
-                {liveStatus.waiting.map(s => <span key={s.id} className="px-3 py-1 bg-electron-bg rounded text-gray-300 text-sm">{s.name}</span>)}
-              </div>
-            </div>
-            <div className="bg-green-500/10 border border-green-500/30 rounded-2xl p-6">
-              <h3 className="text-xl font-bold text-green-400 mb-4">✅ {t('admin.correct')} ({liveStatus.correct.length})</h3>
-              <div className="flex flex-wrap gap-2">
-                {liveStatus.correct.map(s => <span key={s.id} className="px-3 py-1 bg-green-500/20 text-green-300 rounded text-sm font-bold">{s.name}</span>)}
-              </div>
-            </div>
-            <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-6">
-              <h3 className="text-xl font-bold text-red-400 mb-4">❌ {t('admin.wrong')} ({liveStatus.wrong.length})</h3>
-              <div className="flex flex-wrap gap-2">
-                {liveStatus.wrong.map(s => <span key={s.id} className="px-3 py-1 bg-red-500/20 text-red-300 rounded text-sm font-bold">{s.name}</span>)}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+            <div className="text-8xl font-black text-white mb-4">{currentQuestion
