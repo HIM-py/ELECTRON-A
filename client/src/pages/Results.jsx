@@ -10,7 +10,7 @@ export default function Results() {
 
   useEffect(() => {
     const fetchResults = async () => {
-      // 1. إذا كان طالباً، جلب البيانات من sessionStorage (التي حفظها StudentQuiz)
+      // 1. إذا كان طالباً، جلب البيانات من sessionStorage
       const studentData = sessionStorage.getItem('finalResults');
       if (studentData) {
         try {
@@ -23,7 +23,7 @@ export default function Results() {
         } catch (e) {}
       }
 
-      // 2. إذا كان مشرفاً، جلب البيانات من السيرفر (لأنه لا يملك finalResults في متصفحه)
+      // 2. إذا كان مشرفاً، جلب البيانات من السيرفر
       const adminDataStr = sessionStorage.getItem('admin');
       if (adminDataStr) {
         try {
@@ -31,7 +31,6 @@ export default function Results() {
           const res = await fetch(`/api/room/${adminData.roomId}/students`);
           const data = await res.json();
           if (data.ok) {
-            // ترتيب الطلاب حسب النقاط
             const sorted = [...data.students].sort((a, b) => b.score - a.score);
             setResults(sorted);
             setLoading(false);
@@ -47,7 +46,7 @@ export default function Results() {
     fetchResults();
   }, [navigate]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">جاري تحميل النتائج...</div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">{t('results.loading')}</div>;
 
   const topThree = results.slice(0, 3);
   const rest = results.slice(3);
@@ -56,9 +55,9 @@ export default function Results() {
     <div className="min-h-screen p-4 md:p-8 flex flex-col items-center justify-center relative overflow-hidden">
       <div className="text-center mb-12 animate-fade-in-down z-10">
         <h1 className="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600 mb-2 drop-shadow-lg">
-          🏆 {t('results.title') || 'النتائج النهائية'}
+          🏆 {t('results.title')}
         </h1>
-        <p className="text-gray-400 text-lg">{t('results.congratulations') || 'أحسنتم جميعاً! 🎉'}</p>
+        <p className="text-gray-400 text-lg">{t('results.congratulations')}</p>
       </div>
 
       {results.length > 0 ? (
@@ -111,14 +110,14 @@ export default function Results() {
           )}
         </>
       ) : (
-        <div className="text-gray-500 animate-pulse">لا توجد نتائج مسجلة.</div>
+        <div className="text-gray-500 animate-pulse">{t('results.loading')}</div>
       )}
 
       <button
         onClick={() => { sessionStorage.clear(); navigate('/'); }}
         className="mt-12 px-8 py-4 rounded-2xl bg-electron-border text-white font-bold text-lg hover:bg-gray-700 transition-colors z-10 shadow-lg animate-fade-in delay-500"
       >
-        🏠 {t('results.backHome') || 'العودة للرئيسية'}
+        🏠 {t('results.backHome')}
       </button>
 
       <style dangerouslySetInnerHTML={{__html: `
