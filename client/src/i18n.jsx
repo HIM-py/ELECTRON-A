@@ -34,7 +34,9 @@ const translations = {
       default30: 'أول 30 عنصر', select20Random: '20 عنصر عشوائي', selectAll: 'كل العناصر', clearAll: 'مسح الكل',
       createBtn: 'إنشاء الروم', roomCode: 'رمز الروم', shareCode: 'شارك هذا الرمز مع طلابك',
       students: 'الطلاب', noStudents: 'لم ينضم أي طالب بعد', startQuiz: 'بدء الاختبار',
-      forceNext: 'انتقال إجباري', endQuiz: 'إنهاء الاختبار', currentQuestion: 'السؤال الحالي',
+      forceNext: 'السؤال التالي', // <-- تم التعديل
+      endQuiz: 'إنهاء وعرض النتائج', // <-- تم التعديل
+      currentQuestion: 'السؤال الحالي',
       correctAnswer: 'الجواب الصحيح', waiting: 'المنتظرون', correct: 'الصح', wrong: 'الخطأ', studentJoined: 'انضم طالب جديد',
       categories: {
         alkali: 'فلزات قلوية', alkaline: 'فلزات قلوية ترابية', lanthanide: 'لانثانيدات',
@@ -47,7 +49,7 @@ const translations = {
       answerPlaceholder: 'مثال: 1s2 2s2 2p6 3s2 3p5', submitAnswer: 'إرسال الإجابة',
       submitted: 'تم إرسال إجابتك ✅', submittedCorrect: 'إجابة صحيحة! ✅', submittedWrong: 'إجابة خاطئة ❌',
       timeUp: 'انتهى الوقت', waitingForNext: 'بانتظار السؤال التالي...',
-      yourRank: 'مركزك', points: 'نقطة' // <-- إضافات جديدة
+      yourRank: 'مركزك', points: 'نقطة'
     },
     results: {
       title: 'النتائج النهائية', rank: 'الترتيب', student: 'الطالب', score: 'النقاط',
@@ -87,7 +89,9 @@ const translations = {
       default30: 'First 30 elements', select20Random: '20 Random', selectAll: 'All Elements', clearAll: 'Clear All',
       createBtn: 'Create Room', roomCode: 'Room Code', shareCode: 'Share this code with your students',
       students: 'Students', noStudents: 'No students joined yet', startQuiz: 'Start Quiz',
-      forceNext: 'Force Next', endQuiz: 'End Quiz', currentQuestion: 'Current Question',
+      forceNext: 'Next Question', // <-- تم التعديل
+      endQuiz: 'End & Show Results', // <-- تم التعديل
+      currentQuestion: 'Current Question',
       correctAnswer: 'Correct Answer', waiting: 'Waiting', correct: 'Correct', wrong: 'Wrong', studentJoined: 'A student joined',
       categories: {
         alkali: 'Alkali Metals', alkaline: 'Alkaline Earth Metals', lanthanide: 'Lanthanides',
@@ -100,7 +104,7 @@ const translations = {
       answerPlaceholder: 'e.g. 1s2 2s2 2p6 3s2 3p5', submitAnswer: 'Submit Answer',
       submitted: 'Answer submitted ✅', submittedCorrect: 'Correct! ✅', submittedWrong: 'Wrong ❌',
       timeUp: 'Time up', waitingForNext: 'Waiting for next question...',
-      yourRank: 'Your Rank', points: 'points' // <-- إضافات جديدة
+      yourRank: 'Your Rank', points: 'points'
     },
     results: {
       title: 'Final Results', rank: 'Rank', student: 'Student', score: 'Score',
