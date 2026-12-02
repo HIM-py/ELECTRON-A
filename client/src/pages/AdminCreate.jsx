@@ -145,7 +145,7 @@ export default function AdminCreate() {
           disabled={loading || selected.length === 0} 
           className="px-12 py-4 rounded-2xl bg-green-500 text-white font-black text-xl hover:scale-105 transition-transform disabled:opacity-50 shadow-lg shadow-green-500/20"
         >
-          {loading ? '⏳ ...' : `🚀 ${t('admin.createBtn')} (${selected.length})`}
+          {loading ? `⏳ ${t('admin.creating')}` : `🚀 ${t('admin.createBtn')} (${selected.length})`}
         </button>
       </div>
     </div>
