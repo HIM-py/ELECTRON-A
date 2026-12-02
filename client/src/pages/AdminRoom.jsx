@@ -11,11 +11,10 @@ export default function AdminRoom() {
   const [currentQuestion, setCurrentQuestion] = useState(null);
   const [timeLeft, setTimeLeft] = useState(45);
   const [liveStatus, setLiveStatus] = useState({ waiting: [], correct: [], wrong: [] });
-  const [showLeaderboard, setShowLeaderboard] = useState(false); // حالة إظهار المتصدرين
-  const [topStudents, setTopStudents] = useState([]); // أفضل 3 طلاب
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [topStudents, setTopStudents] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // 1. قراءة البيانات عند التحميل
   useEffect(() => {
     const dataStr = sessionStorage.getItem('admin');
     if (!dataStr) {
@@ -29,16 +28,15 @@ export default function AdminRoom() {
         return;
       }
       setAdminData(data);
+      setTimeLeft(data.timeLimit || 45);
       setLoading(false);
     } catch (e) {
       navigate('/admin');
     }
   }, [navigate]);
 
-  // 2. تحديث الطلاب وحالة الغرفة
   useEffect(() => {
     if (!adminData) return;
-
     let isMounted = true;
 
     const fetchData = async () => {
@@ -47,7 +45,6 @@ export default function AdminRoom() {
         const stuData = await stuRes.json();
         if (isMounted && stuData.ok) {
           setStudents(stuData.students);
-          // ترتيب الطلاب للحصول على أعلى 3
           const sorted = [...stuData.students].sort((a, b) => b.score - a.score).slice(0, 3);
           setTopStudents(sorted);
         }
@@ -64,6 +61,8 @@ export default function AdminRoom() {
             setShowLeaderboard(statData.showLeaderboard || false);
           } else if (statData.status === 'ended') {
             setStatus('ended');
+            // التوجيه المباشر لصفحة النتائج فوراً بدلاً من الشاشة الوسيطة
+            navigate('/results'); 
           }
         }
       } catch (e) {
@@ -77,9 +76,8 @@ export default function AdminRoom() {
       isMounted = false;
       clearInterval(interval);
     };
-  }, [adminData]);
+  }, [adminData, navigate]);
 
-  // 3. المؤقت
   useEffect(() => {
     let timer;
     if (status === 'active' && timeLeft > 0) {
@@ -88,7 +86,6 @@ export default function AdminRoom() {
     return () => clearInterval(timer);
   }, [status, timeLeft]);
 
-  // أزرار التحكم
   const handleStart = async () => {
     try {
       await fetch(`/api/room/${adminData.roomId}/start`, {
@@ -120,56 +117,10 @@ export default function AdminRoom() {
     return <div className="min-h-screen flex items-center justify-center text-white">⏳ جاري تحميل الغرفة...</div>;
   }
 
-  // ==========================================
-  // شاشة المشرف عند انتهاء المسابقة
-  // ==========================================
-  if (status === 'ended') {
-    const topStudent = students.length > 0 ? [...students].sort((a, b) => b.score - a.score)[0] : null;
-
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-4">
-        <h1 className="text-6xl font-black text-yellow-500 mb-6 drop-shadow-lg">🏆 انتهت المسابقة!</h1>
-        <p className="text-gray-400 text-2xl mb-12">تم تسجيل جميع النتائج بنجاح.</p>
-
-        {topStudent && (
-          <div className="bg-electron-card border-2 border-yellow-500/50 rounded-3xl p-8 mb-12 text-center shadow-[0_0_30px_rgba(234,179,8,0.2)]">
-            <p className="text-gray-400 text-lg mb-2">الفائز بالمركز الأول</p>
-            <p className="text-4xl font-black text-yellow-400 mb-2">{topStudent.name}</p>
-            <p className="text-2xl font-mono text-white font-bold">{topStudent.score} نقطة</p>
-          </div>
-        )}
-
-        <div className="flex flex-col gap-4 w-full max-w-sm">
-          <button
-            type="button"
-            onClick={() => navigate('/results')}
-            className="w-full px-8 py-5 rounded-2xl bg-yellow-500 text-black font-black text-xl hover:scale-105 transition-transform shadow-lg shadow-yellow-500/30"
-          >
-            📊 عرض النتائج المفصلة
-          </button>
-          
-          <button
-            type="button"
-            onClick={() => {
-              sessionStorage.clear();
-              navigate('/');
-            }}
-            className="w-full px-8 py-5 rounded-2xl bg-electron-border text-white font-bold text-xl hover:bg-gray-700 transition-colors"
-          >
-            🏠 العودة للرئيسية
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ==========================================
-  // شاشة المشرف أثناء المسابقة (مع المتصدرين)
-  // ==========================================
+  // حذف شاشة النهاية الوسيطة، والانتقال مباشرة إلى الواجهة الرئيسية للتحكم
   return (
     <div className="min-h-screen p-4 md:p-8 max-w-6xl mx-auto relative overflow-hidden">
       
-      {/* شاشة المتصدرين (تظهر للمشرف عند التخطي أو انتهاء الوقت) */}
       {showLeaderboard && status === 'active' && (
         <div className="absolute inset-0 z-50 bg-electron-bg/95 backdrop-blur-md flex flex-col items-center justify-center p-4 rounded-3xl">
           <h1 className="text-6xl font-black text-electron-accent mb-8 animate-bounce">🏆 المتصدرون</h1>
@@ -193,7 +144,6 @@ export default function AdminRoom() {
         </div>
       )}
 
-      {/* شريط علوي */}
       <div className="flex justify-between items-center mb-8 bg-electron-card p-4 rounded-2xl border border-electron-border">
         <h1 className="text-3xl font-black text-white">
           {t('admin.roomCode')}: <span className="text-electron-accent tracking-widest">{adminData.code}</span>
