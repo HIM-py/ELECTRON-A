@@ -61,7 +61,7 @@ export default function AdminRoom() {
             setShowLeaderboard(statData.showLeaderboard || false);
           } else if (statData.status === 'ended') {
             setStatus('ended');
-            navigate('/results'); // التوجيه المباشر
+            navigate('/results');
           }
         }
       } catch (e) {
@@ -113,7 +113,7 @@ export default function AdminRoom() {
   };
 
   if (!adminData || loading) {
-    return <div className="min-h-screen flex items-center justify-center text-white">⏳ جاري تحميل الغرفة...</div>;
+    return <div className="min-h-screen flex items-center justify-center text-white">⏳ {t('common.loading')}</div>;
   }
 
   return (
@@ -138,7 +138,7 @@ export default function AdminRoom() {
               </div>
             ))}
           </div>
-          <p className="text-gray-400 mt-8 animate-pulse text-lg">جاري تحضير السؤال التالي...</p>
+          <p className="text-gray-400 mt-8 animate-pulse text-lg">{t('quiz.waitingForNext')}</p>
         </div>
       )}
 
@@ -148,8 +148,8 @@ export default function AdminRoom() {
         </h1>
         {status === 'active' && (
           <div className="flex gap-3">
-            <button type="button" onClick={handleNext} className="px-6 py-3 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 transition-all">تخطي</button>
-            <button type="button" onClick={handleEnd} className="px-6 py-3 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-all">إنهاء</button>
+            <button type="button" onClick={handleNext} className="px-6 py-3 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 transition-all">{t('admin.forceNext')}</button>
+            <button type="button" onClick={handleEnd} className="px-6 py-3 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-all">{t('admin.endQuiz')}</button>
           </div>
         )}
       </div>
