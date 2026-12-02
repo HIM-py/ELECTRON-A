@@ -17,9 +17,7 @@ const io = new Server(server, { cors: { origin: '*' }, transports: ['polling', '
 app.use(cors());
 app.use(express.json());
 
-// الثابت الافتراضي في حال عدم تمرير وقت
 const DEFAULT_QUESTION_DURATION = 45;
-
 const roomLeaderboardState = new Map();
 
 function generateCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
@@ -252,7 +250,6 @@ async function sendQuestion(roomId, index) {
   if (!questions || !questions[index]) return;
   const q = questions[index];
   
-  // جلب الوقت من قاعدة البيانات لإرساله مع السؤال
   const { rows } = await pool.query('SELECT time_limit FROM rooms WHERE id = $1', [roomId]);
   const duration = rows.length > 0 ? rows[0].time_limit : DEFAULT_QUESTION_DURATION;
 
