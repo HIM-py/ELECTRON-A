@@ -46,7 +46,8 @@ const translations = {
       questionTitle: 'ما توزيع الإلكترونات لـ', atomicNumber: 'العدد الذري', answerLabel: 'الإجابة',
       answerPlaceholder: 'مثال: 1s2 2s2 2p6 3s2 3p5', submitAnswer: 'إرسال الإجابة',
       submitted: 'تم إرسال إجابتك ✅', submittedCorrect: 'إجابة صحيحة! ✅', submittedWrong: 'إجابة خاطئة ❌',
-      timeUp: 'انتهى الوقت', waitingForNext: 'بانتظار السؤال التالي...'
+      timeUp: 'انتهى الوقت', waitingForNext: 'بانتظار السؤال التالي...',
+      yourRank: 'مركزك', points: 'نقطة' // <-- إضافات جديدة
     },
     results: {
       title: 'النتائج النهائية', rank: 'الترتيب', student: 'الطالب', score: 'النقاط',
@@ -98,7 +99,8 @@ const translations = {
       questionTitle: 'What is the electron configuration of', atomicNumber: 'Atomic Number', answerLabel: 'Answer',
       answerPlaceholder: 'e.g. 1s2 2s2 2p6 3s2 3p5', submitAnswer: 'Submit Answer',
       submitted: 'Answer submitted ✅', submittedCorrect: 'Correct! ✅', submittedWrong: 'Wrong ❌',
-      timeUp: 'Time up', waitingForNext: 'Waiting for next question...'
+      timeUp: 'Time up', waitingForNext: 'Waiting for next question...',
+      yourRank: 'Your Rank', points: 'points' // <-- إضافات جديدة
     },
     results: {
       title: 'Final Results', rank: 'Rank', student: 'Student', score: 'Score',
