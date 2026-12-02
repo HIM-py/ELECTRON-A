@@ -15,7 +15,6 @@ export default function StudentQuiz() {
   const [timeLeft, setTimeLeft] = useState(45);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [topStudents, setTopStudents] = useState([]);
-  const [myRank, setMyRank] = useState(null); // حالة جديدة لحفظ المركز
   
   const [pointsEarned, setPointsEarned] = useState(0);
 
@@ -34,7 +33,6 @@ export default function StudentQuiz() {
           setCurrentQuestion(resData.currentQuestion);
           setTimeLeft(resData.timeLeft);
           setShowLeaderboard(resData.showLeaderboard || false);
-          setMyRank(resData.myRank); // تحديث المركز
           
           if (resData.showLeaderboard) {
              const stRes = await fetch(`/api/room/${data.roomId}/students`);
@@ -96,6 +94,7 @@ export default function StudentQuiz() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
       
+      {/* شاشة المتصدرين */}
       <div className={`absolute inset-0 z-50 bg-electron-bg/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 transition-all duration-500 ease-in-out ${showLeaderboard ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}>
         <h1 className="text-5xl font-black text-electron-accent mb-8 animate-bounce">🏆 المتصدرون</h1>
         <div className="w-full max-w-md bg-electron-card border border-electron-border rounded-3xl p-6 shadow-2xl space-y-3">
@@ -110,7 +109,7 @@ export default function StudentQuiz() {
             </div>
           ))}
         </div>
-        <p className="text-gray-400 mt-8 animate-pulse text-lg">جاري تحضير السؤال التالي...</p>
+        <p className="text-gray-400 mt-8 animate-pulse text-lg">{t('quiz.waitingForNext')}</p>
       </div>
 
       <div className={`w-full max-w-xl transition-opacity duration-500 ${showLeaderboard ? 'opacity-0' : 'opacity-100'}`}>
@@ -124,18 +123,11 @@ export default function StudentQuiz() {
 
         {status === 'active' && currentQuestion && (
           <div>
-            {/* الشريط العلوي: السؤال + الوقت + المركز */}
+            {/* الشريط العلوي: السؤال + الوقت */}
             <div className="flex justify-between items-center mb-6 px-2">
-              <div className="flex flex-col">
-                <span className="text-gray-400 font-bold">
-                  {t('common.question')} {currentQuestion.index + 1} / {currentQuestion.total}
-                </span>
-                {myRank && (
-                  <span className="text-sm font-bold text-yellow-400 mt-1">
-                    {lang === 'ar' ? `مركزك: #${myRank}` : `Your Rank: #${myRank}`}
-                  </span>
-                )}
-              </div>
+              <span className="text-gray-400 font-bold">
+                {t('common.question')} {currentQuestion.index + 1} / {currentQuestion.total}
+              </span>
               <div className={`text-3xl font-mono font-black ${timeLeft <= 10 ? 'text-red-500 animate-pulse' : 'text-electron-accent'}`}>
                 ⏱️ {timeLeft}
               </div>
@@ -180,7 +172,7 @@ export default function StudentQuiz() {
                   {submitResult === true ? t('quiz.submittedCorrect') : submitResult === false ? t('quiz.submittedWrong') : t('quiz.submitted')}
                 </p>
                 {submitResult === true && (
-                   <p className="text-2xl font-black text-green-500 mt-2">+{pointsEarned} نقطة</p>
+                   <p className="text-2xl font-black text-green-500 mt-2">+{pointsEarned} {t('quiz.points')}</p>
                 )}
                 <p className="text-sm mt-2 opacity-70">{t('quiz.waitingForNext')}</p>
               </div>
