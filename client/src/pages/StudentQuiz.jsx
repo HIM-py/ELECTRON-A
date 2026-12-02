@@ -15,6 +15,7 @@ export default function StudentQuiz() {
   const [timeLeft, setTimeLeft] = useState(45);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [topStudents, setTopStudents] = useState([]);
+  const [myRank, setMyRank] = useState(null); // حالة جديدة لحفظ المركز
   
   const [pointsEarned, setPointsEarned] = useState(0);
 
@@ -33,6 +34,7 @@ export default function StudentQuiz() {
           setCurrentQuestion(resData.currentQuestion);
           setTimeLeft(resData.timeLeft);
           setShowLeaderboard(resData.showLeaderboard || false);
+          setMyRank(resData.myRank); // تحديث المركز
           
           if (resData.showLeaderboard) {
              const stRes = await fetch(`/api/room/${data.roomId}/students`);
@@ -52,7 +54,6 @@ export default function StudentQuiz() {
           }
         } else if (resData.status === 'ended') {
           setStatus('ended');
-          // حفظ النتائج القادمة من الخادم
           if (resData.results) {
              sessionStorage.setItem('finalResults', JSON.stringify(resData.results));
           }
@@ -123,10 +124,18 @@ export default function StudentQuiz() {
 
         {status === 'active' && currentQuestion && (
           <div>
+            {/* الشريط العلوي: السؤال + الوقت + المركز */}
             <div className="flex justify-between items-center mb-6 px-2">
-              <span className="text-gray-400 font-bold">
-                {t('common.question')} {currentQuestion.index + 1} / {currentQuestion.total}
-              </span>
+              <div className="flex flex-col">
+                <span className="text-gray-400 font-bold">
+                  {t('common.question')} {currentQuestion.index + 1} / {currentQuestion.total}
+                </span>
+                {myRank && (
+                  <span className="text-sm font-bold text-yellow-400 mt-1">
+                    {lang === 'ar' ? `مركزك: #${myRank}` : `Your Rank: #${myRank}`}
+                  </span>
+                )}
+              </div>
               <div className={`text-3xl font-mono font-black ${timeLeft <= 10 ? 'text-red-500 animate-pulse' : 'text-electron-accent'}`}>
                 ⏱️ {timeLeft}
               </div>
