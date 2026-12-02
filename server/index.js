@@ -17,7 +17,9 @@ const io = new Server(server, { cors: { origin: '*' }, transports: ['polling', '
 app.use(cors());
 app.use(express.json());
 
-const QUESTION_DURATION = 45;
+// الثابت الافتراضي في حال عدم تمرير وقت
+const DEFAULT_QUESTION_DURATION = 45;
+
 const roomLeaderboardState = new Map();
 
 function generateCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
@@ -35,9 +37,9 @@ function buildQuestions(zList, limit) {
   const shuffled = shuffle(selected).map(el => ({ z: el.z, symbol: el.symbol, name_ar: el.ar, name_en: el.en, answer: el.answer }));
   return limit && limit < shuffled.length ? shuffled.slice(0, limit) : shuffled;
 }
-function calculatePoints(isCorrectAnswer, timeLeft) {
+function calculatePoints(isCorrectAnswer, timeLeft, duration) {
   if (!isCorrectAnswer) return 0;
-  return 100 + Math.round((timeLeft / QUESTION_DURATION) * 50);
+  return 100 + Math.round((timeLeft / duration) * 50);
 }
 
 const roomTimers = new Map();     
@@ -65,38 +67,49 @@ app.get('/api/default-selection', (req, res) => res.json({ zList: DEFAULT_Z }));
 
 app.post('/api/room/create', async (req, res) => {
   try {
-    const { zList, questionLimit } = req.body;
+    const { zList, questionLimit, timeLimit } = req.body;
     if (!Array.isArray(zList) || zList.length === 0) return res.status(400).json({ error: 'no_elements_selected' });
+    
     const questions = buildQuestions(zList, questionLimit ? parseInt(questionLimit) : null);
+    const questionTime = timeLimit ? parseInt(timeLimit) : DEFAULT_QUESTION_DURATION;
+    
     let code;
     for (let i = 0; i < 10; i++) {
       const candidate = generateCode();
       const exists = await pool.query('SELECT 1 FROM rooms WHERE code = $1', [candidate]);
       if (exists.rows.length === 0) { code = candidate; break; }
     }
+    
     const adminToken = generateAdminToken();
     const { rows } = await pool.query(
-      `INSERT INTO rooms (code, status, questions, current_question, admin_token) VALUES ($1, 'waiting', $2, 0, $3) RETURNING id, code`,
-      [code, JSON.stringify(questions), adminToken]
+      `INSERT INTO rooms (code, status, questions, current_question, admin_token, time_limit) 
+       VALUES ($1, 'waiting', $2, 0, $3, $4) RETURNING id, code`,
+      [code, JSON.stringify(questions), adminToken, questionTime]
     );
+    
     roomQuestions.set(rows[0].id, questions);
     submittedAnswers.set(rows[0].id, new Map());
-    res.json({ ok: true, roomId: rows[0].id, code: rows[0].code, adminToken });
-  } catch (e) { res.status(500).json({ error: 'server_error' }); }
+    res.json({ ok: true, roomId: rows[0].id, code: rows[0].code, adminToken, timeLimit: questionTime });
+  } catch (e) { 
+    console.error(e);
+    res.status(500).json({ error: 'server_error' }); 
+  }
 });
 
 app.post('/api/room/:roomId/start', verifyAdmin, async (req, res) => {
   try {
     const { roomId } = req.params;
-    const { rows } = await pool.query('SELECT questions FROM rooms WHERE id = $1', [roomId]);
+    const { rows } = await pool.query('SELECT questions, time_limit FROM rooms WHERE id = $1', [roomId]);
     const questions = rows[0].questions;
+    const timeLimit = rows[0].time_limit;
+    
     roomQuestions.set(parseInt(roomId), questions);
     if (!submittedAnswers.has(parseInt(roomId))) submittedAnswers.set(parseInt(roomId), new Map());
     roomLeaderboardState.set(parseInt(roomId), false);
 
     await pool.query(`UPDATE rooms SET status = 'active', current_question = 0, question_started_at = NOW() WHERE id = $1`, [roomId]);
     sendQuestion(parseInt(roomId), 0);
-    startQuestionTimer(parseInt(roomId), 0);
+    startQuestionTimer(parseInt(roomId), timeLimit);
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: 'server_error' }); }
 });
@@ -104,7 +117,7 @@ app.post('/api/room/:roomId/start', verifyAdmin, async (req, res) => {
 app.get('/api/room/:roomId/status', async (req, res) => {
   try {
     const { roomId } = req.params;
-    const { rows } = await pool.query('SELECT current_question, questions, status, question_started_at FROM rooms WHERE id = $1', [roomId]);
+    const { rows } = await pool.query('SELECT current_question, questions, status, question_started_at, time_limit FROM rooms WHERE id = $1', [roomId]);
     if (rows.length === 0) return res.status(404).json({ ok: false });
     const room = rows[0];
     if (room.status !== 'active') return res.json({ ok: false, status: room.status });
@@ -112,7 +125,7 @@ app.get('/api/room/:roomId/status', async (req, res) => {
     const showLeaderboard = roomLeaderboardState.get(parseInt(roomId)) || false;
     const q = room.questions[room.current_question];
     const elapsed = Math.floor((Date.now() - new Date(room.question_started_at).getTime()) / 1000);
-    const timeLeft = Math.max(0, QUESTION_DURATION - elapsed);
+    const timeLeft = Math.max(0, room.time_limit - elapsed);
 
     const { rows: students } = await pool.query('SELECT id, name, score FROM students WHERE room_id = $1 ORDER BY joined_at', [roomId]);
     const { rows: answers } = await pool.query(`SELECT a.student_id, a.is_correct FROM answers a JOIN students s ON s.id = a.student_id WHERE s.room_id = $1 AND a.question_index = $2`, [roomId, room.current_question]);
@@ -126,7 +139,7 @@ app.get('/api/room/:roomId/status', async (req, res) => {
 
     res.json({
       ok: true, status: 'active', showLeaderboard,
-      currentQuestion: { index: room.current_question, total: room.questions.length, z: q.z, symbol: q.symbol, name_ar: q.name_ar, name_en: q.name_en, answer: q.answer, duration: QUESTION_DURATION },
+      currentQuestion: { index: room.current_question, total: room.questions.length, z: q.z, symbol: q.symbol, name_ar: q.name_ar, name_en: q.name_en, answer: q.answer, duration: room.time_limit },
       timeLeft, liveStatus: { waiting, correct, wrong }
     });
   } catch (e) { res.status(500).json({ ok: false }); }
@@ -173,11 +186,10 @@ app.get('/api/student/:studentId/status', async (req, res) => {
     const { rows: studentRows } = await pool.query('SELECT room_id FROM students WHERE id = $1', [studentId]);
     if (studentRows.length === 0) return res.status(404).json({ ok: false });
     const roomId = studentRows[0].room_id;
-    const { rows: roomRows } = await pool.query('SELECT current_question, questions, status, question_started_at FROM rooms WHERE id = $1', [roomId]);
+    const { rows: roomRows } = await pool.query('SELECT current_question, questions, status, question_started_at, time_limit FROM rooms WHERE id = $1', [roomId]);
     if (roomRows.length === 0) return res.status(404).json({ ok: false });
     const room = roomRows[0];
     
-    // --- التعديل هنا: إرسال النتائج للطالب عند انتهاء المسابقة ---
     if (room.status !== 'active') {
       let results = [];
       if (room.status === 'ended') {
@@ -186,12 +198,11 @@ app.get('/api/student/:studentId/status', async (req, res) => {
       }
       return res.json({ ok: false, status: room.status, results });
     }
-    // -------------------------------------------------------------
 
     const showLeaderboard = roomLeaderboardState.get(parseInt(roomId)) || false;
     const q = room.questions[room.current_question];
     const elapsed = Math.floor((Date.now() - new Date(room.question_started_at).getTime()) / 1000);
-    const timeLeft = Math.max(0, QUESTION_DURATION - elapsed);
+    const timeLeft = Math.max(0, room.time_limit - elapsed);
 
     const { rows: ansRows } = await pool.query('SELECT answer, is_correct FROM answers WHERE student_id = $1 AND question_index = $2', [studentId, room.current_question]);
     const hasAnswered = ansRows.length > 0;
@@ -199,7 +210,7 @@ app.get('/api/student/:studentId/status', async (req, res) => {
 
     res.json({
       ok: true, status: 'active', showLeaderboard,
-      currentQuestion: { index: room.current_question, total: room.questions.length, z: q.z, symbol: q.symbol, name_ar: q.name_ar, name_en: q.name_en, duration: QUESTION_DURATION },
+      currentQuestion: { index: room.current_question, total: room.questions.length, z: q.z, symbol: q.symbol, name_ar: q.name_ar, name_en: q.name_en, duration: room.time_limit },
       timeLeft, hasAnswered, answerResult
     });
   } catch (e) { res.status(500).json({ ok: false }); }
@@ -211,12 +222,12 @@ app.post('/api/student/:studentId/answer', async (req, res) => {
     const { questionIndex, answer } = req.body;
     const { rows: studentRows } = await pool.query('SELECT room_id FROM students WHERE id = $1', [studentId]);
     const roomId = studentRows[0].room_id;
-    const { rows: roomRows } = await pool.query('SELECT questions, question_started_at FROM rooms WHERE id = $1', [roomId]);
+    const { rows: roomRows } = await pool.query('SELECT questions, question_started_at, time_limit FROM rooms WHERE id = $1', [roomId]);
     const correctAnswer = roomRows[0].questions[questionIndex].answer;
     const correct = isCorrect(answer, correctAnswer);
     const elapsed = Math.floor((Date.now() - new Date(roomRows[0].question_started_at).getTime()) / 1000);
-    const timeLeft = Math.max(0, QUESTION_DURATION - elapsed);
-    const points = calculatePoints(correct, timeLeft);
+    const timeLeft = Math.max(0, roomRows[0].time_limit - elapsed);
+    const points = calculatePoints(correct, timeLeft, roomRows[0].time_limit);
     
     await pool.query(`INSERT INTO answers (student_id, question_index, answer, is_correct) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [studentId, questionIndex, answer, correct]);
     if (points > 0) await pool.query('UPDATE students SET score = score + $1 WHERE id = $2', [points, studentId]);
@@ -230,9 +241,9 @@ function clearTimer(roomId) {
   if (t) { clearTimeout(t); roomTimers.delete(roomId); }
 }
 
-function startQuestionTimer(roomId) {
+function startQuestionTimer(roomId, duration) {
   clearTimer(roomId);
-  const t = setTimeout(() => { advanceQuestion(roomId, false); }, QUESTION_DURATION * 1000);
+  const t = setTimeout(() => { advanceQuestion(roomId, false); }, duration * 1000);
   roomTimers.set(roomId, t);
 }
 
@@ -240,15 +251,21 @@ async function sendQuestion(roomId, index) {
   const questions = roomQuestions.get(roomId);
   if (!questions || !questions[index]) return;
   const q = questions[index];
-  io.to(`room:${roomId}`).emit('quiz:question', { index, total: questions.length, z: q.z, symbol: q.symbol, name_ar: q.name_ar, name_en: q.name_en, duration: QUESTION_DURATION });
+  
+  // جلب الوقت من قاعدة البيانات لإرساله مع السؤال
+  const { rows } = await pool.query('SELECT time_limit FROM rooms WHERE id = $1', [roomId]);
+  const duration = rows.length > 0 ? rows[0].time_limit : DEFAULT_QUESTION_DURATION;
+
+  io.to(`room:${roomId}`).emit('quiz:question', { index, total: questions.length, z: q.z, symbol: q.symbol, name_ar: q.name_ar, name_en: q.name_en, duration });
 }
 
 async function advanceQuestion(roomId, forced) {
   clearTimer(roomId);
   try {
-    const { rows } = await pool.query('SELECT current_question, questions FROM rooms WHERE id = $1', [roomId]);
+    const { rows } = await pool.query('SELECT current_question, questions, time_limit FROM rooms WHERE id = $1', [roomId]);
     const cur = rows[0].current_question;
     const questions = roomQuestions.get(roomId) || rows[0].questions;
+    const duration = rows[0].time_limit;
     const next = cur + 1;
 
     roomLeaderboardState.set(parseInt(roomId), true);
@@ -263,7 +280,7 @@ async function advanceQuestion(roomId, forced) {
       roomLeaderboardState.set(parseInt(roomId), false);
       await pool.query(`UPDATE rooms SET current_question = $1, question_started_at = NOW() WHERE id = $2`, [next, roomId]);
       sendQuestion(roomId, next);
-      startQuestionTimer(roomId);
+      startQuestionTimer(roomId, duration);
     }, 3500); 
   } catch (e) { console.error(e); }
 }
