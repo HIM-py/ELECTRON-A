@@ -12,7 +12,7 @@ export default function AdminCreate() {
   const [allZ, setAllZ] = useState([]);
   
   const [questionLimit, setQuestionLimit] = useState('');
-  const [timeLimit, setTimeLimit] = useState(45); // الوقت الافتراضي 45 ثانية
+  const [timeLimit, setTimeLimit] = useState(45);
 
   useEffect(() => {
     fetch('/api/default-selection')
@@ -50,7 +50,7 @@ export default function AdminCreate() {
         body: JSON.stringify({ 
           zList: selected,
           questionLimit: parseInt(questionLimit),
-          timeLimit: parseInt(timeLimit) // إرسال الوقت للسيرفر
+          timeLimit: parseInt(timeLimit)
         })
       });
       
@@ -66,7 +66,7 @@ export default function AdminCreate() {
         roomId: data.roomId,
         code: data.code,
         adminToken: data.adminToken,
-        timeLimit: parseInt(timeLimit) // حفظ الوقت في الجلسة
+        timeLimit: parseInt(timeLimit)
       }));
       
       window.location.href = '/admin/room';
@@ -101,10 +101,8 @@ export default function AdminCreate() {
 
       <PeriodicTable selected={selected} onChange={setSelected} />
 
-      {/* لوحة الإعدادات */}
       <div className="mt-8 bg-electron-card border border-electron-border rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 max-w-3xl mx-auto shadow-lg">
         
-        {/* عدد الأسئلة */}
         <div className="flex flex-col items-center gap-2 w-full md:w-1/2">
           <h3 className="text-lg font-bold text-white">عدد الأسئلة في المسابقة</h3>
           <p className="text-sm text-gray-400 mb-2">لديك {selected.length} عنصر مختار.</p>
@@ -121,7 +119,6 @@ export default function AdminCreate() {
           </div>
         </div>
 
-        {/* وقت السؤال */}
         <div className="flex flex-col items-center gap-2 w-full md:w-1/2 border-t md:border-t-0 md:border-r border-electron-border pt-4 md:pt-0 md:pr-4">
           <h3 className="text-lg font-bold text-white">وقت السؤال (بالثواني)</h3>
           <p className="text-sm text-gray-400 mb-2">كم ثانية يمتلك الطالب للإجابة؟</p>
