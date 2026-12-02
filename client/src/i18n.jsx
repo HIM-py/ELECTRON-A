@@ -44,6 +44,7 @@ const translations = {
       questionTimeDesc: 'كم ثانية يمتلك الطالب للإجابة؟',
       questionWord: 'سؤال',
       secondWord: 'ثانية',
+      creating: 'جاري الإنشاء...', 
       categories: {
         alkali: 'فلزات قلوية', alkaline: 'فلزات قلوية ترابية', lanthanide: 'لانثانيدات',
         actinide: 'أكتينيدات', transition: 'فلزات انتقالية', 'post-transition': 'فلزات ما بعد انتقالية',
@@ -106,6 +107,7 @@ const translations = {
       questionTimeDesc: 'How many seconds does the student have to answer?',
       questionWord: 'Question',
       secondWord: 'Seconds',
+      creating: 'Creating...',
       categories: {
         alkali: 'Alkali Metals', alkaline: 'Alkaline Earth Metals', lanthanide: 'Lanthanides',
         actinide: 'Actinides', transition: 'Transition Metals', 'post-transition': 'Post-Transition Metals',
