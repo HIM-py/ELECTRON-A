@@ -202,12 +202,16 @@ app.get('/api/student/:studentId/status', async (req, res) => {
     const elapsed = Math.floor((Date.now() - new Date(room.question_started_at).getTime()) / 1000);
     const timeLeft = Math.max(0, room.time_limit - elapsed);
 
+    // حساب ترتيب الطالب الحالي
+    const { rows: allStudents } = await pool.query('SELECT id, score FROM students WHERE room_id = $1 ORDER BY score DESC', [roomId]);
+    const myRank = allStudents.findIndex(s => s.id === parseInt(studentId)) + 1;
+
     const { rows: ansRows } = await pool.query('SELECT answer, is_correct FROM answers WHERE student_id = $1 AND question_index = $2', [studentId, room.current_question]);
     const hasAnswered = ansRows.length > 0;
     const answerResult = hasAnswered ? { answer: ansRows[0].answer, isCorrect: ansRows[0].is_correct } : null;
 
     res.json({
-      ok: true, status: 'active', showLeaderboard,
+      ok: true, status: 'active', showLeaderboard, myRank,
       currentQuestion: { index: room.current_question, total: room.questions.length, z: q.z, symbol: q.symbol, name_ar: q.name_ar, name_en: q.name_en, duration: room.time_limit },
       timeLeft, hasAnswered, answerResult
     });
