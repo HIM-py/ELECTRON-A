@@ -34,8 +34,8 @@ const translations = {
       default30: 'أول 30 عنصر', select20Random: '20 عنصر عشوائي', selectAll: 'كل العناصر', clearAll: 'مسح الكل',
       createBtn: 'إنشاء الروم', roomCode: 'رمز الروم', shareCode: 'شارك هذا الرمز مع طلابك',
       students: 'الطلاب', noStudents: 'لم ينضم أي طالب بعد', startQuiz: 'بدء الاختبار',
-      forceNext: 'السؤال التالي', // <-- تم التعديل
-      endQuiz: 'إنهاء وعرض النتائج', // <-- تم التعديل
+      forceNext: 'السؤال التالي', 
+      endQuiz: 'إنهاء وعرض النتائج', 
       currentQuestion: 'السؤال الحالي',
       correctAnswer: 'الجواب الصحيح', waiting: 'المنتظرون', correct: 'الصح', wrong: 'الخطأ', studentJoined: 'انضم طالب جديد',
       categories: {
@@ -53,7 +53,8 @@ const translations = {
     },
     results: {
       title: 'النتائج النهائية', rank: 'الترتيب', student: 'الطالب', score: 'النقاط',
-      congratulations: '🎉 أحسنتم جميعاً', backHome: 'العودة للرئيسية'
+      congratulations: '🎉 أحسنتم جميعاً', backHome: 'العودة للرئيسية',
+      loading: 'جاري تحميل النتائج...'
     }
   },
   en: {
@@ -89,8 +90,8 @@ const translations = {
       default30: 'First 30 elements', select20Random: '20 Random', selectAll: 'All Elements', clearAll: 'Clear All',
       createBtn: 'Create Room', roomCode: 'Room Code', shareCode: 'Share this code with your students',
       students: 'Students', noStudents: 'No students joined yet', startQuiz: 'Start Quiz',
-      forceNext: 'Next Question', // <-- تم التعديل
-      endQuiz: 'End & Show Results', // <-- تم التعديل
+      forceNext: 'Next Question', 
+      endQuiz: 'End & Show Results', 
       currentQuestion: 'Current Question',
       correctAnswer: 'Correct Answer', waiting: 'Waiting', correct: 'Correct', wrong: 'Wrong', studentJoined: 'A student joined',
       categories: {
@@ -108,7 +109,8 @@ const translations = {
     },
     results: {
       title: 'Final Results', rank: 'Rank', student: 'Student', score: 'Score',
-      congratulations: '🎉 Well done everyone', backHome: 'Back to Home'
+      congratulations: '🎉 Well done everyone', backHome: 'Back to Home',
+      loading: 'Loading results...'
     }
   }
 };
