@@ -10,7 +10,9 @@ export default function AdminCreate() {
   const [loading, setLoading] = useState(false);
   const [defaultZ, setDefaultZ] = useState([]);
   const [allZ, setAllZ] = useState([]);
+  
   const [questionLimit, setQuestionLimit] = useState('');
+  const [timeLimit, setTimeLimit] = useState(45); // الوقت الافتراضي 45 ثانية
 
   useEffect(() => {
     fetch('/api/default-selection')
@@ -42,19 +44,17 @@ export default function AdminCreate() {
     setLoading(true);
     
     try {
-      console.log("🟢 بدء إنشاء الغرفة...");
-      
       const res = await fetch('/api/room/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           zList: selected,
-          questionLimit: parseInt(questionLimit)
+          questionLimit: parseInt(questionLimit),
+          timeLimit: parseInt(timeLimit) // إرسال الوقت للسيرفر
         })
       });
       
       const data = await res.json();
-      console.log("🟢 استجابة السيرفر:", data);
       
       if (!res.ok) {
         alert('خطأ: ' + (data.error || 'فشل إنشاء الروم'));
@@ -62,19 +62,16 @@ export default function AdminCreate() {
         return;
       }
 
-      console.log("🟢 حفظ البيانات في sessionStorage...");
       sessionStorage.setItem('admin', JSON.stringify({
         roomId: data.roomId,
         code: data.code,
-        adminToken: data.adminToken
+        adminToken: data.adminToken,
+        timeLimit: parseInt(timeLimit) // حفظ الوقت في الجلسة
       }));
       
-      console.log("🟢 الانتقال إلى /admin/room ...");
-      // استخدام window.location.href للانتقال الإجباري
       window.location.href = '/admin/room';
       
     } catch (err) {
-      console.error("🔴 خطأ:", err);
       alert('فشل الاتصال بالسيرفر. السيرفر يستيقظ، يرجى المحاولة بعد 30 ثانية.');
       setLoading(false);
     }
@@ -104,24 +101,41 @@ export default function AdminCreate() {
 
       <PeriodicTable selected={selected} onChange={setSelected} />
 
-      <div className="mt-8 bg-electron-card border border-electron-border rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-4 max-w-2xl mx-auto shadow-lg">
-        <div>
-          <h3 className="text-lg font-bold text-white mb-1">عدد الأسئلة في المسابقة</h3>
-          <p className="text-sm text-gray-400">لديك {selected.length} عنصر مختار. كم سؤالاً تريد أن تحتوي المسابقة؟</p>
+      {/* لوحة الإعدادات */}
+      <div className="mt-8 bg-electron-card border border-electron-border rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 max-w-3xl mx-auto shadow-lg">
+        
+        {/* عدد الأسئلة */}
+        <div className="flex flex-col items-center gap-2 w-full md:w-1/2">
+          <h3 className="text-lg font-bold text-white">عدد الأسئلة في المسابقة</h3>
+          <p className="text-sm text-gray-400 mb-2">لديك {selected.length} عنصر مختار.</p>
+          <div className="flex items-center gap-3">
+            <input 
+              type="number" 
+              min="1" 
+              max={selected.length || 1}
+              value={questionLimit}
+              onChange={(e) => setQuestionLimit(e.target.value)}
+              className="w-24 px-4 py-3 rounded-xl bg-electron-bg border-2 border-electron-border text-center text-xl font-bold text-electron-accent focus:border-electron-accent outline-none"
+            />
+            <span className="text-gray-400 font-bold">سؤال</span>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <input 
-            type="number" 
-            min="1" 
-            max={selected.length || 1}
-            value={questionLimit}
-            onChange={(e) => {
-               const val = e.target.value;
-               setQuestionLimit(val);
-            }}
-            className="w-24 px-4 py-3 rounded-xl bg-electron-bg border-2 border-electron-border text-center text-xl font-bold text-electron-accent focus:border-electron-accent outline-none"
-          />
-          <span className="text-gray-400 font-bold">سؤال</span>
+
+        {/* وقت السؤال */}
+        <div className="flex flex-col items-center gap-2 w-full md:w-1/2 border-t md:border-t-0 md:border-r border-electron-border pt-4 md:pt-0 md:pr-4">
+          <h3 className="text-lg font-bold text-white">وقت السؤال (بالثواني)</h3>
+          <p className="text-sm text-gray-400 mb-2">كم ثانية يمتلك الطالب للإجابة؟</p>
+          <div className="flex items-center gap-3">
+            <input 
+              type="number" 
+              min="10" 
+              max="120"
+              value={timeLimit}
+              onChange={(e) => setTimeLimit(e.target.value)}
+              className="w-24 px-4 py-3 rounded-xl bg-electron-bg border-2 border-electron-border text-center text-xl font-bold text-blue-400 focus:border-blue-400 outline-none"
+            />
+            <span className="text-gray-400 font-bold">ثانية</span>
+          </div>
         </div>
       </div>
 
