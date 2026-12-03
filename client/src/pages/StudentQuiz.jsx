@@ -1,6 +1,22 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
+import { ELEMENTS } from '../utils/elements';
+
+// دالة ألوان الفئات (نفس التي في PeriodicTable)
+const categoryColors = {
+  nonmetal: 'border-emerald-500 text-emerald-400 bg-emerald-500/10',
+  noble: 'border-cyan-500 text-cyan-400 bg-cyan-500/10',
+  alkali: 'border-red-500 text-red-400 bg-red-500/10',
+  alkaline: 'border-orange-500 text-orange-400 bg-orange-500/10',
+  metalloid: 'border-green-500 text-green-400 bg-green-500/10',
+  halogen: 'border-pink-500 text-pink-400 bg-pink-500/10',
+  transition: 'border-blue-500 text-blue-400 bg-blue-500/10',
+  'post-transition': 'border-teal-500 text-teal-400 bg-teal-500/10',
+  lanthanide: 'border-fuchsia-500 text-fuchsia-400 bg-fuchsia-500/10',
+  actinide: 'border-purple-500 text-purple-400 bg-purple-500/10',
+  unknown: 'border-gray-500 text-gray-400 bg-gray-500/10'
+};
 
 export default function StudentQuiz() {
   const { t, lang } = useI18n();
@@ -91,11 +107,15 @@ export default function StudentQuiz() {
     } catch (e) { alert('خطأ في الاتصال'); }
   };
 
-  // دالة لتحديد لون العنصر بناءً على تصنيفه (لمحاكاة الصورة)
+  // جلب لون العنصر الحقيقي
   const getElementColor = (z) => {
-    // نختار اللون الأخضر كافتراضي لتطابق الصورة المرفقة
-    return "border-green-500 text-green-400 bg-green-500/10";
+    const el = ELEMENTS.find(e => e.z === z);
+    const cat = el ? el.cat : 'unknown';
+    return categoryColors[cat] || categoryColors.unknown;
   };
+
+  // نحتاج لاستيراد ELEMENTS
+  const { ELEMENTS } = require('../utils/elements');
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
@@ -137,18 +157,12 @@ export default function StudentQuiz() {
               </div>
             </div>
 
-            {/* بطاقة السؤال (على شكل مربع عنصر) */}
             <div className="flex flex-col items-center mb-8">
               <p className="text-gray-400 mb-6 text-lg">{t('quiz.questionTitle')}</p>
               
-              <div className={`relative w-48 h-48 border-4 rounded-xl flex flex-col items-center justify-center ${getElementColor(currentQuestion.z)} shadow-[0_0_20px_rgba(34,197,94,0.3)]`}>
-                {/* العدد الذري في الزاوية */}
+              <div className={`relative w-48 h-48 border-4 rounded-xl flex flex-col items-center justify-center ${getElementColor(currentQuestion.z)} shadow-2xl`}>
                 <span className="absolute top-2 left-3 text-2xl font-bold font-mono opacity-80">{currentQuestion.z}</span>
-                
-                {/* رمز العنصر */}
                 <span className="text-7xl font-black">{currentQuestion.symbol}</span>
-                
-                {/* اسم العنصر */}
                 <span className="text-lg font-bold mt-2">{lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}</span>
               </div>
             </div>
