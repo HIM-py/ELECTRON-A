@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
-import { ELEMENTS } from '../utils/elements';
+import { ELEMENTS } from '../utils/elements'; // <-- الاستيراد الصحيح
 
-// دالة ألوان الفئات (نفس التي في PeriodicTable)
+// دالة ألوان الفئات
 const categoryColors = {
   nonmetal: 'border-emerald-500 text-emerald-400 bg-emerald-500/10',
   noble: 'border-cyan-500 text-cyan-400 bg-cyan-500/10',
@@ -107,15 +107,12 @@ export default function StudentQuiz() {
     } catch (e) { alert('خطأ في الاتصال'); }
   };
 
-  // جلب لون العنصر الحقيقي
+  // دالة جلب لون العنصر الحقيقي
   const getElementColor = (z) => {
     const el = ELEMENTS.find(e => e.z === z);
     const cat = el ? el.cat : 'unknown';
     return categoryColors[cat] || categoryColors.unknown;
   };
-
-  // نحتاج لاستيراد ELEMENTS
-  const { ELEMENTS } = require('../utils/elements');
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
