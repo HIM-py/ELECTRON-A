@@ -112,6 +112,10 @@ export default function AdminRoom() {
     } catch (e) { console.error(e); }
   };
 
+  const getElementColor = (z) => {
+    return "border-green-500 text-green-400 bg-green-500/10";
+  };
+
   if (!adminData || loading) {
     return <div className="min-h-screen flex items-center justify-center text-white">⏳ {t('common.loading')}</div>;
   }
@@ -201,19 +205,17 @@ export default function AdminRoom() {
              </div>
           </div>
           
-          <div className="bg-electron-card border-2 border-electron-border rounded-3xl p-10 text-center mb-8 relative shadow-2xl">
+          <div className="bg-electron-card border-2 border-electron-border rounded-3xl p-10 text-center mb-8 relative shadow-2xl flex flex-col items-center">
             <div className="absolute top-4 right-4 bg-green-500/10 text-green-400 px-4 py-2 rounded-lg font-mono border border-green-500/20 font-bold text-sm">
               {t('admin.correctAnswer')}: {currentQuestion.answer}
             </div>
             <p className="text-gray-400 mb-6 text-lg">{t('quiz.questionTitle')}</p>
-            <div className="text-8xl font-black text-white mb-4">{currentQuestion.symbol}</div>
-            <div className="text-3xl text-electron-accent font-bold mb-4">
-              {lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}
-            </div>
             
-            {/* عدد الإلكترونات للمشرف */}
-            <div className="text-sm font-bold text-gray-500 bg-electron-bg py-2 px-4 rounded-lg inline-block border border-electron-border">
-              {lang === 'ar' ? `عدد الإلكترونات: ${currentQuestion.z}` : `Electrons: ${currentQuestion.z}`}
+            {/* بطاقة السؤال (على شكل مربع عنصر) */}
+            <div className={`relative w-48 h-48 border-4 rounded-xl flex flex-col items-center justify-center ${getElementColor(currentQuestion.z)} shadow-[0_0_20px_rgba(34,197,94,0.3)] mb-4`}>
+              <span className="absolute top-2 left-3 text-2xl font-bold font-mono opacity-80">{currentQuestion.z}</span>
+              <span className="text-7xl font-black">{currentQuestion.symbol}</span>
+              <span className="text-lg font-bold mt-2">{lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}</span>
             </div>
           </div>
 
