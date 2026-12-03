@@ -1,6 +1,22 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n.jsx';
+import { ELEMENTS } from '../utils/elements'; // استيراد العناصر
+
+// دالة ألوان الفئات
+const categoryColors = {
+  nonmetal: 'border-emerald-500 text-emerald-400 bg-emerald-500/10',
+  noble: 'border-cyan-500 text-cyan-400 bg-cyan-500/10',
+  alkali: 'border-red-500 text-red-400 bg-red-500/10',
+  alkaline: 'border-orange-500 text-orange-400 bg-orange-500/10',
+  metalloid: 'border-green-500 text-green-400 bg-green-500/10',
+  halogen: 'border-pink-500 text-pink-400 bg-pink-500/10',
+  transition: 'border-blue-500 text-blue-400 bg-blue-500/10',
+  'post-transition': 'border-teal-500 text-teal-400 bg-teal-500/10',
+  lanthanide: 'border-fuchsia-500 text-fuchsia-400 bg-fuchsia-500/10',
+  actinide: 'border-purple-500 text-purple-400 bg-purple-500/10',
+  unknown: 'border-gray-500 text-gray-400 bg-gray-500/10'
+};
 
 export default function AdminRoom() {
   const { t, lang } = useI18n();
@@ -113,7 +129,9 @@ export default function AdminRoom() {
   };
 
   const getElementColor = (z) => {
-    return "border-green-500 text-green-400 bg-green-500/10";
+    const el = ELEMENTS.find(e => e.z === z);
+    const cat = el ? el.cat : 'unknown';
+    return categoryColors[cat] || categoryColors.unknown;
   };
 
   if (!adminData || loading) {
@@ -211,8 +229,7 @@ export default function AdminRoom() {
             </div>
             <p className="text-gray-400 mb-6 text-lg">{t('quiz.questionTitle')}</p>
             
-            {/* بطاقة السؤال (على شكل مربع عنصر) */}
-            <div className={`relative w-48 h-48 border-4 rounded-xl flex flex-col items-center justify-center ${getElementColor(currentQuestion.z)} shadow-[0_0_20px_rgba(34,197,94,0.3)] mb-4`}>
+            <div className={`relative w-48 h-48 border-4 rounded-xl flex flex-col items-center justify-center ${getElementColor(currentQuestion.z)} shadow-2xl mb-4`}>
               <span className="absolute top-2 left-3 text-2xl font-bold font-mono opacity-80">{currentQuestion.z}</span>
               <span className="text-7xl font-black">{currentQuestion.symbol}</span>
               <span className="text-lg font-bold mt-2">{lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}</span>
