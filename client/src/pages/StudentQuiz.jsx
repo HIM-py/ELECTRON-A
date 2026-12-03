@@ -91,6 +91,12 @@ export default function StudentQuiz() {
     } catch (e) { alert('خطأ في الاتصال'); }
   };
 
+  // دالة لتحديد لون العنصر بناءً على تصنيفه (لمحاكاة الصورة)
+  const getElementColor = (z) => {
+    // نختار اللون الأخضر كافتراضي لتطابق الصورة المرفقة
+    return "border-green-500 text-green-400 bg-green-500/10";
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
       
@@ -131,14 +137,19 @@ export default function StudentQuiz() {
               </div>
             </div>
 
-            <div className="bg-electron-card border border-electron-border rounded-3xl p-8 text-center mb-6">
-              <p className="text-gray-400 mb-4">{t('quiz.questionTitle')}</p>
-              <div className="text-6xl font-black text-white mb-2">{currentQuestion.symbol}</div>
-              <div className="text-xl text-electron-accent mb-2">{lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}</div>
+            {/* بطاقة السؤال (على شكل مربع عنصر) */}
+            <div className="flex flex-col items-center mb-8">
+              <p className="text-gray-400 mb-6 text-lg">{t('quiz.questionTitle')}</p>
               
-              {/* عدد الإلكترونات */}
-              <div className="text-sm font-bold text-gray-500 mt-2 bg-electron-bg py-2 px-4 rounded-lg inline-block border border-electron-border">
-                {lang === 'ar' ? `عدد الإلكترونات: ${currentQuestion.z}` : `Electrons: ${currentQuestion.z}`}
+              <div className={`relative w-48 h-48 border-4 rounded-xl flex flex-col items-center justify-center ${getElementColor(currentQuestion.z)} shadow-[0_0_20px_rgba(34,197,94,0.3)]`}>
+                {/* العدد الذري في الزاوية */}
+                <span className="absolute top-2 left-3 text-2xl font-bold font-mono opacity-80">{currentQuestion.z}</span>
+                
+                {/* رمز العنصر */}
+                <span className="text-7xl font-black">{currentQuestion.symbol}</span>
+                
+                {/* اسم العنصر */}
+                <span className="text-lg font-bold mt-2">{lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}</span>
               </div>
             </div>
 
