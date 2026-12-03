@@ -121,9 +121,9 @@ export default function AdminRoom() {
       
       {showLeaderboard && status === 'active' && (
         <div className="absolute inset-0 z-50 bg-electron-bg/95 backdrop-blur-md flex flex-col items-center justify-center p-4 rounded-3xl">
-          <h1 className="text-6xl font-black text-electron-accent mb-8 animate-bounce">🏆 المتصدرون</h1>
+          <h1 className="text-6xl font-black text-electron-accent mb-8 animate-bounce">🏆 {lang === 'ar' ? 'المتصدرون' : 'Leaderboard'}</h1>
           <div className="w-full max-w-md bg-electron-card border border-electron-border rounded-3xl p-6 shadow-2xl space-y-3">
-            {topStudents.length === 0 && <p className="text-center text-gray-400">لا يوجد لاعبون</p>}
+            {topStudents.length === 0 && <p className="text-center text-gray-400">{lang === 'ar' ? 'لا يوجد لاعبون' : 'No players'}</p>}
             {topStudents.map((s, idx) => (
               <div key={s.id} className={`flex justify-between items-center p-4 rounded-xl transition-all ${
                 idx === 0 ? 'bg-yellow-500/20 border border-yellow-500 scale-105 shadow-lg' : 
@@ -142,7 +142,6 @@ export default function AdminRoom() {
         </div>
       )}
 
-      {/* الشريط العلوي - تم تحسين الأزرار */}
       <div className="flex flex-col md:flex-row justify-between items-center mb-6 bg-electron-card p-4 rounded-2xl border border-electron-border gap-4">
         <h1 className="text-2xl md:text-3xl font-black text-white">
           {t('admin.roomCode')}: <span className="text-electron-accent tracking-widest">{adminData.code}</span>
@@ -208,12 +207,16 @@ export default function AdminRoom() {
             </div>
             <p className="text-gray-400 mb-6 text-lg">{t('quiz.questionTitle')}</p>
             <div className="text-8xl font-black text-white mb-4">{currentQuestion.symbol}</div>
-            <div className="text-3xl text-electron-accent font-bold">
+            <div className="text-3xl text-electron-accent font-bold mb-4">
               {lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}
+            </div>
+            
+            {/* عدد الإلكترونات للمشرف */}
+            <div className="text-sm font-bold text-gray-500 bg-electron-bg py-2 px-4 rounded-lg inline-block border border-electron-border">
+              {lang === 'ar' ? `عدد الإلكترونات: ${currentQuestion.z}` : `Electrons: ${currentQuestion.z}`}
             </div>
           </div>
 
-          {/* لوحة الطلاب - تم تحسين ألوانها */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-[#1a1f2e] border border-gray-700 rounded-2xl p-5 shadow-lg">
               <h3 className="text-lg font-bold text-gray-400 mb-4 flex items-center gap-2">
