@@ -94,11 +94,10 @@ export default function StudentQuiz() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
       
-      {/* شاشة المتصدرين */}
       <div className={`absolute inset-0 z-50 bg-electron-bg/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 transition-all duration-500 ease-in-out ${showLeaderboard ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}>
-        <h1 className="text-5xl font-black text-electron-accent mb-8 animate-bounce">🏆 المتصدرون</h1>
+        <h1 className="text-5xl font-black text-electron-accent mb-8 animate-bounce">🏆 {lang === 'ar' ? 'المتصدرون' : 'Leaderboard'}</h1>
         <div className="w-full max-w-md bg-electron-card border border-electron-border rounded-3xl p-6 shadow-2xl space-y-3">
-          {topStudents.length === 0 && <p className="text-center text-gray-400">لا يوجد لاعبون</p>}
+          {topStudents.length === 0 && <p className="text-center text-gray-400">{lang === 'ar' ? 'لا يوجد لاعبون' : 'No players'}</p>}
           {topStudents.map((s, idx) => (
             <div key={s.id} className={`flex justify-between items-center p-4 rounded-xl transition-all ${idx === 0 ? 'bg-yellow-500/20 border border-yellow-500 scale-105 shadow-lg' : idx === 1 ? 'bg-gray-400/20 border border-gray-400' : 'bg-orange-500/20 border border-orange-500'}`}>
               <div className="flex items-center gap-3">
@@ -123,7 +122,6 @@ export default function StudentQuiz() {
 
         {status === 'active' && currentQuestion && (
           <div>
-            {/* الشريط العلوي: السؤال + الوقت */}
             <div className="flex justify-between items-center mb-6 px-2">
               <span className="text-gray-400 font-bold">
                 {t('common.question')} {currentQuestion.index + 1} / {currentQuestion.total}
@@ -137,6 +135,11 @@ export default function StudentQuiz() {
               <p className="text-gray-400 mb-4">{t('quiz.questionTitle')}</p>
               <div className="text-6xl font-black text-white mb-2">{currentQuestion.symbol}</div>
               <div className="text-xl text-electron-accent mb-2">{lang === 'ar' ? currentQuestion.name_ar : currentQuestion.name_en}</div>
+              
+              {/* عدد الإلكترونات */}
+              <div className="text-sm font-bold text-gray-500 mt-2 bg-electron-bg py-2 px-4 rounded-lg inline-block border border-electron-border">
+                {lang === 'ar' ? `عدد الإلكترونات: ${currentQuestion.z}` : `Electrons: ${currentQuestion.z}`}
+              </div>
             </div>
 
             {!submitted ? (
